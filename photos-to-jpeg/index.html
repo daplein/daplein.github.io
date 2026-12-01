@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photos to JPEG</title>
+  <meta name="description" content="Convert a folder or zip of photos (HEIC, PNG, WEBP…) to JPEG, right in your browser. Nothing is uploaded.">
+  <style>
+    :root {
+      --bg: #f6f5f2; --card: #fff; --ink: #1d1d1f; --muted: #6b6b70; --line: #dddad3;
+      --accent: #0e7c86; --accent-ink: #fff; --ok: #1e7b34; --warn: #9a5b00; --err: #b3261e;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #161617; --card: #222224; --ink: #f2f2f2; --muted: #a1a1a6; --line: #3a3a3d;
+              --accent: #2bb3bf; --accent-ink: #061a1c; --ok: #62c27a; --warn: #e0a84a; --err: #ff8a80; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 40px 20px 60px; }
+    h1 { font-size: 1.8rem; margin: 0 0 4px; }
+    .lead { color: var(--muted); margin: 0 0 24px; }
+    .drop { border: 2px dashed var(--line); border-radius: 16px; background: var(--card);
+            padding: 36px 20px; text-align: center; transition: border-color .15s, background .15s; }
+    .drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+    .drop strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+    .drop p { margin: 0 0 18px; color: var(--muted); }
+    .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    button, .btn { font: inherit; font-weight: 600; border-radius: 10px; padding: 10px 18px; cursor: pointer;
+                   border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; }
+    button.primary, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    button:disabled { opacity: .5; cursor: default; }
+    input[type=file] { display: none; }
+    .status { margin-top: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+    .status[hidden] { display: none; }
+    progress { width: 100%; height: 10px; accent-color: var(--accent); }
+    .summary { margin: 10px 0 0; }
+    .ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); }
+    details { margin-top: 10px; color: var(--muted); font-size: .92rem; }
+    details ul { margin: 6px 0 0; padding-left: 20px; max-height: 200px; overflow: auto; }
+    .done { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .done[hidden] { display: none; }
+    .notes { margin-top: 28px; color: var(--muted); font-size: .9rem; }
+    .notes li { margin-bottom: 4px; }
+    footer { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 32px; }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Photos to JPEG</h1>
+  <p class="lead">Turn a folder or zip of mixed photos (HEIC, PNG, WEBP…) into JPEGs only, then download them as one zip.
+    <b>Your photos never leave your computer:</b> everything happens in this page.</p>
+
+  <div class="drop" id="drop">
+    <strong>Drop a folder, a zip, or photos here</strong>
+    <p>or choose them:</p>
+    <div class="buttons">
+      <button class="primary" id="pickFolder">Choose a folder</button>
+      <button id="pickFiles">Choose a zip or photos</button>
+    </div>
+    <input type="file" id="folderInput" webkitdirectory multiple>
+    <input type="file" id="filesInput" multiple accept=".zip,image/*,.heic,.heif">
+  </div>
+
+  <section class="status" id="status" hidden>
+    <div id="phase">Starting…</div>
+    <progress id="bar" value="0" max="1"></progress>
+    <p class="summary" id="summary"></p>
+    <div id="details"></div>
+    <div class="done" id="done" hidden>
+      <a class="btn primary" id="download" download>Download zip</a>
+      <button id="again">Convert more</button>
+    </div>
+  </section>
+
+  <ul class="notes">
+    <li>HEIC, HEIF, PNG, WEBP, AVIF, GIF and BMP become JPEG. JPEGs are kept exactly as they are.</li>
+    <li>The date taken, camera details and colours are kept. Photos are turned the right way up.</li>
+    <li>iPhone Live Photo videos are left out (the photo itself is kept). Other videos are listed, not converted.</li>
+  </ul>
+  <footer>
+    <a href="../">More from daplein</a><br>
+    Uses <a href="https://github.com/strukturag/libheif">libheif</a> (<a href="vendor/libheif-LICENSE.txt">LGPL-3.0</a>)
+    and <a href="https://github.com/101arrowz/fflate">fflate</a> (<a href="vendor/fflate-LICENSE.txt">MIT</a>).
+  </footer>
+</main>
+<script src="vendor/fflate.min.js"></script>
+<script src="meta.js"></script>
+<script src="app.js"></script>
+<script src="/visitors.js" defer></script>
+</body>
+</html>

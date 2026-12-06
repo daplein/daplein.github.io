@@ -1,5 +1,6 @@
 [
-  {"title": "Werewolf Wars", "emoji": "🐺", "text": "Design your own werewolf with secret powers, then fight a friend on the same keyboard: 1 vs 1, tag-team packs or a tournament.", "href": "werewolf-wars/"},
+  {"title": "Werewolf Wars", "emoji": "🐺", "text": "Design your own werewolf with secret powers, then fight a friend on the same keyboard: 1 vs 1, tag-team packs or a tournament.", "href": "werewolf-wars/", "section": "Games"},
+  {"title": "Rune Bastion", "emoji": "🏰", "text": "Build and upgrade elemental towers along a winding road and hold the gate for 40 waves. Best with a mouse and keyboard.", "href": "rune-bastion/", "section": "Games"},
   {"title": "Photos to JPEG", "emoji": "🖼️", "text": "Turn a folder or zip of mixed photos (iPhone HEIC, PNG, WEBP…) into JPEGs only. Runs in your browser: nothing is uploaded.", "href": "photos-to-jpeg/"},
   {"title": "Wing Alert", "icon": "wing-alert/logo.svg", "text": "Daily wingfoiling conditions for the Wicklow coast: forecast, wind map, tides and spot guides.", "href": "wing-alert/"},
   {"title": "Circus Festival Tralee 2026", "emoji": "🎪", "text": "Unofficial schedule for the festival: shows, workshops and venues.", "href": "circus-2026/"},

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GamePlan for WhatsApp</title>
+  <style>
+    body { font: 16px/1.5 system-ui, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; }
+    main { max-width: 640px; margin: 0 auto; padding: 32px 20px 48px; }
+    h1 { font-size: 26px; margin: 0 0 4px; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    .lead { color: #475569; margin: 0 0 20px; }
+    .download { display: inline-block; background: #15803d; color: #fff; font-weight: 700; padding: 12px 20px; border-radius: 12px; text-decoration: none; }
+    .version { color: #64748b; font-size: 14px; margin-left: 8px; }
+    ol { padding-left: 22px; }
+    li { margin: 6px 0; }
+    code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 14px; }
+    .note { color: #475569; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GamePlan for WhatsApp</h1>
+    <p class="lead">Plan a <a href="game-plan.html">GamePlan</a> session from your club's WhatsApp poll in one click. A Chrome extension for computers: it reads who voted "playing" in WhatsApp Web and opens GamePlan with them already in.</p>
+    <p><a class="download" href="game-plan-extension.zip" download>Download the extension</a><span class="version">version 1.0.0</span></p>
+
+    <h2>Install (once)</h2>
+    <ol>
+      <li>Unzip <code>game-plan-extension.zip</code>.</li>
+      <li>In Chrome, open <code>chrome://extensions</code> (type it in the address bar).</li>
+      <li>Turn on <b>Developer mode</b>, top right.</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped folder.</li>
+      <li>Pin it: the puzzle-piece icon in the toolbar → pin <b>GamePlan for WhatsApp</b>.</li>
+      <li>Reload WhatsApp Web if it was open.</li>
+    </ol>
+
+    <h2>Use</h2>
+    <ol>
+      <li>In WhatsApp Web, open your group and click <b>View votes</b> on the poll.</li>
+      <li>Click the extension, then <b>Plan this session</b>.</li>
+      <li>The first time, pick the option that means "playing". It's remembered.</li>
+    </ol>
+    <p class="note">Paste your group's GamePlan link into the popup once, and the voters go into your group's session, with anyone who signed up on the link counted once. Without a link it starts a quick game. Type your name once too: WhatsApp shows your own vote as "You".</p>
+    <p class="note">Names go straight from your computer into GamePlan; they aren't sent anywhere else. <b>Download CSV</b> in the popup still works as a fallback.</p>
+
+    <h2>Updating</h2>
+    <p class="note">Download the new zip, unzip it over the old folder, then click the reload icon on the extension's card in <code>chrome://extensions</code>. The popup shows which version you have.</p>
+  </main>
+</body>
+</html>

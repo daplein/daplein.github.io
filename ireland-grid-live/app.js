@@ -481,7 +481,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
         const target = pinchStart.z * (d / pinchStart.d);
         zoomAt(target / (WIDTH / view.w), ...toMap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
       }
-      tip.hidden = true;
+      if (!pinned) tip.hidden = true; // an open card follows the map instead
       return;
     }
     showTip(e);
@@ -524,7 +524,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     }
     return best;
   }
-  // "Wikipedia · Website · About ESB Group · OpenStreetMap"; the mouse can move into the card to use them
+  // "Wikipedia · Website · About ESB Group · OpenStreetMap", on the card that opens on click
   function linksHTML(f, isPinned) {
     const l = f.links;
     if (!l) return '';
@@ -537,7 +537,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       l.osm && a(l.osm, 'OpenStreetMap'),
       l.source && a(l.source, 'Source'),
     ].filter(Boolean);
-    return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>${isPinned ? '' : '<div class="cardHint">Click the farm to keep this card open</div>'}`;
+    return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>`;
   }
   function cardHTML(h, isPinned = false) {
     const f = h.f;
@@ -598,59 +598,78 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   ring.setAttribute('class', 'hoverRing sz'); ring.setAttribute('r', '9');
   hl.appendChild(ring); hl.style.display = 'none';
   svg.appendChild(hl);
-  // The card stays open a moment after the pointer leaves its farm, so the mouse can move into it
-  // and click its links; a different farm passed on the way only takes over after a short pause.
-  const GRACE = 350, SWITCH_AFTER = 160;
-  let hideTimer = null, switchTimer = null, switchTo = null;
-  const clearTimers = () => { clearTimeout(hideTimer); clearTimeout(switchTimer); hideTimer = switchTimer = switchTo = null; };
-  const hideSoon = () => { clearTimeout(switchTimer); switchTimer = switchTo = null; if (!hideTimer) hideTimer = setTimeout(() => { hideTimer = null; if (!pinned) hide(); }, GRACE); };
-  function show(h) {
-    clearTimers();
+  // Pointing at something shows just its name in a small tag the mouse passes through.
+  // Clicking (or tapping) opens the full card, which stays until its ×, Esc, or a click on empty map.
+  // pinned: a farm, station or stabiliser (hoverable), or { text, at: [x, y] in map units } for
+  // links, power cuts and wind arrows, which have a one-line description only.
+  const CLOSE = '<button class="cardClose" type="button" aria-label="Close">×</button>';
+  const isPlain = (p) => p && !p.f;
+  const cutAt = (e) => e.target.closest('#outages [data-tip]'); // right on a power cut: it wins over nearby farms
+  function tagHTML(h) {
+    const f = h.f;
+    const size = f.mw ? ` · ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : '';
+    return `<div class="tagName">${esc(f.name)}${size}</div><div class="tagHint">Click for details</div>`;
+  }
+  function show(h) { // hover: name tag
     current = h;
-    tip.classList.remove('plain');
-    tip.classList.toggle('pinned', h === pinned);
-    tip.innerHTML = cardHTML(h, h === pinned) + (h === pinned ? '<button class="cardClose" type="button" aria-label="Close">×</button>' : '');
+    tip.className = 'mapTip plain';
+    tip.innerHTML = tagHTML(h);
     placeCard(h);
   }
-  function hide() { clearTimers(); current = null; tip.hidden = true; hl.style.display = 'none'; }
+  function open(h) { // click: full card
+    pinned = h; current = h;
+    tip.className = 'mapTip pinned';
+    tip.innerHTML = cardHTML(h, true) + CLOSE;
+    placeCard(h);
+  }
+  function placeAt(x, y) { // a box position inside the map frame, kept on the map
+    const box = svg.parentElement.getBoundingClientRect();
+    tip.style.left = `${Math.max(6, Math.min(x + 14, box.width - tip.offsetWidth - 6))}px`;
+    tip.style.top = `${Math.max(6, Math.min(y + 14, box.height - tip.offsetHeight - 6))}px`;
+  }
+  function placePlain(p) {
+    const wrap = svg.parentElement.getBoundingClientRect(), r = svg.getBoundingClientRect();
+    placeAt(r.left - wrap.left + (p.at[0] - view.x) * (r.width / view.w), r.top - wrap.top + (p.at[1] - view.y) * (r.height / view.h));
+  }
+  function openPlain(text, e) {
+    pinned = { text, at: toMap(e.clientX, e.clientY) }; current = null;
+    hl.style.display = 'none';
+    tip.className = 'mapTip pinned';
+    tip.innerHTML = `<div class="cardLine">${esc(text)}</div>${CLOSE}`;
+    tip.hidden = false;
+    placePlain(pinned);
+  }
+  function hide() { current = null; tip.hidden = true; hl.style.display = 'none'; }
+  function close() { pinned = null; hide(); }
   function showTip(e) {
-    if (pinned) return;
-    const h = nearest(e.clientX, e.clientY);
-    if (h) {
-      if (h === current) { clearTimers(); return; }
-      if (!current) { show(h); return; }
-      clearTimeout(hideTimer); hideTimer = null;
-      if (switchTo !== h) { clearTimeout(switchTimer); switchTo = h; switchTimer = setTimeout(() => { if (!pinned) show(h); }, SWITCH_AFTER); }
-      return;
-    }
-    // a farm's card is open: give the pointer time to reach it
-    if (current) { hideSoon(); return; }
-    // not near a farm: fall back to plain labels on links and power cuts
+    if (pinned) return; // a card is open: leave it be
+    const h = !cutAt(e) && nearest(e.clientX, e.clientY);
+    if (h) { if (h !== current) show(h); return; }
+    // not near a farm: plain labels on links, power cuts and wind arrows
     const el = e.target.closest('[data-tip]');
     if (!el) { hide(); return; }
-    hl.style.display = 'none';
+    current = null; hl.style.display = 'none';
     const box = svg.parentElement.getBoundingClientRect();
-    tip.classList.remove('pinned');
-    tip.classList.add('plain');
+    tip.className = 'mapTip plain';
     tip.innerHTML = `<div class="cardLine">${esc(el.dataset.tip)}</div>`;
     tip.hidden = false;
-    tip.style.left = `${Math.min(e.clientX - box.left + 14, box.width - tip.offsetWidth - 6)}px`;
-    tip.style.top = `${e.clientY - box.top + 14}px`;
+    placeAt(e.clientX - box.left, e.clientY - box.top);
   }
   let downAt = null;
   svg.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
   svg.addEventListener('click', (e) => {
     if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return; // was a drag
-    const h = nearest(e.clientX, e.clientY);
-    if (h) { pinned = h; show(h); } else if (pinned) { pinned = null; hide(); }
+    const h = !cutAt(e) && nearest(e.clientX, e.clientY);
+    if (h) { if (h !== pinned) open(h); return; }
+    const el = e.target.closest('[data-tip]');
+    if (el) openPlain(el.dataset.tip, e); else if (pinned) close();
   });
-  tip.addEventListener('click', (e) => { if (e.target.closest('.cardClose')) { pinned = null; hide(); } });
-  svg.addEventListener('pointerleave', () => { if (pinned) return; if (current) hideSoon(); else hide(); });
-  tip.addEventListener('pointerenter', () => { if (current) clearTimers(); });
-  tip.addEventListener('pointerleave', (e) => { if (!pinned && current && !svg.contains(e.relatedTarget)) hideSoon(); });
-  // keep a pinned card attached while zooming or dragging
+  tip.addEventListener('click', (e) => { if (e.target.closest('.cardClose')) close(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned) close(); });
+  svg.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  // keep an open card attached while zooming or dragging
   const _apply = applyView;
-  applyView = function () { _apply(); if (pinned) placeCard(pinned); else if (current) hide(); };
+  applyView = function () { _apply(); if (isPlain(pinned)) placePlain(pinned); else if (pinned) placeCard(pinned); else if (current) hide(); };
 
   document.querySelectorAll('.year').forEach((el) => { el.textContent = new Date().getFullYear(); });
   const baseReady = drawBase().catch((e) => console.warn('map', e));

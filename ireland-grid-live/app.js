@@ -390,6 +390,14 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     }).join('');
   }
 
+  // On phones the layer checkboxes sit in a panel behind a layers button on the map, like map apps do.
+  const layersBtn = $('#layersBtn'), layersBox = $('#layers');
+  const setLayersOpen = (open) => { layersBox.classList.toggle('open', open); layersBtn.setAttribute('aria-expanded', String(open)); };
+  layersBtn.addEventListener('click', (e) => { e.stopPropagation(); setLayersOpen(!layersBox.classList.contains('open')); });
+  document.addEventListener('pointerdown', (e) => { if (!layersBox.contains(e.target) && e.target !== layersBtn && !layersBtn.contains(e.target)) setLayersOpen(false); });
+  // The long map key starts folded on phones.
+  if (matchMedia('(max-width: 640px)').matches) $('#mapKey').open = false;
+
   // layer toggles
   document.querySelectorAll('[data-layer]').forEach((cb) => cb.addEventListener('change', () => {
     cb.dataset.layer.split(',').forEach((id) => g(id).classList.toggle('hidden', !cb.checked));
@@ -397,7 +405,19 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   }));
 
   // ---- zoom and pan: wheel or pinch to zoom, drag to pan, buttons, double-click
-  const HOME = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+  // On phones CSS gives the map a tall box, so the view takes the box's shape and starts framed
+  // on the island; on wider screens it shows the whole map, Britain's west coast included.
+  const narrow = () => matchMedia('(max-width: 640px)').matches;
+  const IRL = [project(-10.7, 55.45), project(-5.35, 51.38)]; // north-west and south-east corners
+  const boxAspect = () => (narrow() && svg.clientWidth ? svg.clientHeight / svg.clientWidth : HEIGHT / WIDTH);
+  function homeView() {
+    if (!narrow()) return { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+    const A = boxAspect(), [[x0, y0], [x1, y1]] = IRL;
+    let w = (x1 - x0) * 1.06, h = (y1 - y0) * 1.06;
+    if (h / w > A) w = h / A; else h = w * A;
+    return { x: (x0 + x1 - w) / 2, y: (y0 + y1 - h) / 2, w, h };
+  }
+  let HOME = homeView();
   let view = { ...HOME };
   const MAXZ = 160; // deep enough to pull apart stations a couple of hundred metres apart (Poolbeg)
   let applyView = function () {
@@ -414,7 +434,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   function zoomAt(factor, cx, cy) { // cx,cy in map units
     const z = WIDTH / view.w;
     const nz = Math.max(1, Math.min(MAXZ, z * factor));
-    const nw = WIDTH / nz, nh = HEIGHT / nz;
+    const nw = WIDTH / nz, nh = nw * (view.h / view.w);
     view = clampView({ x: cx - ((cx - view.x) * nw) / view.w, y: cy - ((cy - view.y) * nh) / view.h, w: nw, h: nh });
     applyView();
   }
@@ -477,6 +497,11 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     if (k) { e.preventDefault(); k(); clampView(view); applyView(); }
   });
   applyView();
+  // Rotating a phone or resizing across the phone breakpoint changes the box's shape: start again from home.
+  window.addEventListener('resize', () => {
+    HOME = homeView();
+    if (Math.abs(view.h / view.w - boxAspect()) > 0.01) { view = { ...HOME }; applyView(); }
+  });
 
   // ---- hover: snap to the nearest farm within reach, show a card anchored to it.
   // Tap or click keeps it open (phones, or to read it while the turbines spin).
@@ -541,7 +566,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const meta = [kind, f.mw ? `${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : null, f.operator, f.since ? `since ${String(f.since).slice(0, 4)}` : null].filter(Boolean).map(esc).join(' · ');
     const bar = live ? `<div class="cardBar"><span style="width:${Math.round(live.pct * 100)}%;background:${h.kind === 'solar' ? '#ffd54f' : '#3ef0a5'}"></span></div>
       <div class="cardLine"><b>${live.mwNow != null ? `≈ ${fmt(live.mwNow, live.mwNow < 10 ? 1 : 0)} MW` : ''}</b> ${f.mw ? `of ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : ''} (${Math.round(live.pct * 100)}%) · ${esc(live.line)}</div>
-      <div class="cardNote">Estimated from the local weather, not measured.</div>` : '';
+      <div class="cardNote"><span class="estTag">estimate</span> from the local weather, not measured.</div>` : '';
     return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">${meta}</div>${whereHTML(f)}${bar}${linksHTML(f, isPinned)}`;
   }
   function placeCard(h) {
@@ -712,10 +737,18 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const pct = (mw) => Math.round((mw / flow.total) * 100);
     const tipOf = (n) => `${n.label}: ${n.est ? '≈ ' : ''}${fmt(n.mw)} MW (${pct(n.mw)}%)${n.detail ? ` over ${n.detail}` : ''}${n.src === 'estimate' ? ', estimated from the weather at each farm' : n.src === 'rest' ? ", what's left of demand after wind, solar and imports" : ''}`;
 
-    let mY = midY, parts = '';
+    // Estimated bands are hatched with a dashed outline; measured ones are solid.
+    const hatchOf = new Map();
+    for (const n of L) if (n.est && !hatchOf.has(n.colour)) hatchOf.set(n.colour, `hatch${hatchOf.size}`);
+    const defs = [...hatchOf].map(([c, id]) => `<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="6" height="6" fill="${c}" fill-opacity=".18"/><rect width="2.5" height="6" fill="${c}"/></pattern>`).join('');
+    const fillOf = (n) => (n.est ? `url(#${hatchOf.get(n.colour)})` : n.colour);
+    const estAttr = (n) => (n.est ? ` stroke="${n.colour}" class="est"` : '');
+
+    let mY = midY, parts = defs ? `<defs>${defs}</defs>` : '';
     for (const n of L) {
       const h = n.mw * k;
-      parts += `<path class="ribbon" d="${ribbon(xL + NODE, n.y, n.h, xM, mY, h)}" fill="${n.colour}"><title>${esc(tipOf(n))}</title></path>`;
+      parts += `<path class="ribbon${n.est ? ' est' : ''}" d="${ribbon(xL + NODE, n.y, n.h, xM, mY, h)}" fill="${fillOf(n)}"${n.est ? ` stroke="${n.colour}"` : ''}><title>${esc(tipOf(n))}</title></path>`;
       mY += h;
     }
     let oY = midY;
@@ -731,8 +764,8 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       return ys;
     };
     const ly = spread(L, 15), ry2 = spread(R, 30);
-    const nodes = L.map((n, i) => `<rect x="${xL}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${n.colour}"/>
-        <text class="flowLbl" x="${xL - 6}" y="${ly[i] + 4}" text-anchor="end">${n.est ? '≈ ' : ''}${esc(n.label)} <tspan class="flowPct">${pct(n.mw)}%</tspan></text>`).join('') +
+    const nodes = L.map((n, i) => `<rect x="${xL}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${fillOf(n)}"${estAttr(n)}/>
+        <text class="flowLbl${n.est ? ' est' : ''}" x="${xL - 6}" y="${ly[i] + 4}" text-anchor="end">${n.est ? '≈ ' : ''}${esc(n.label)} <tspan class="flowPct">${pct(n.mw)}%</tspan></text>`).join('') +
       R.map((n, i) => `<rect x="${xR}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${n.colour}"/>
         <text class="flowLbl" x="${xR + NODE + 6}" y="${ry2[i] - 3}">${esc(rLblOf(n))}<tspan class="flowPct" x="${xR + NODE + 6}" dy="15">${fmt(n.mw / 1000, 1)} GW · ${pct(n.mw)}%</tspan></text>`).join('') +
       `<rect x="${xM}" y="${midY}" width="${NODE}" height="${midH}" rx="2" fill="#e8eef4"/>
@@ -744,7 +777,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     $('#flowNote').textContent = [
       `${fmt((flow.total - imp) / 1000, 1)} GW made on the island${imp ? `, ${fmt(imp / 1000, 1)} GW imported` : ''}${exp ? `, ${fmt(exp / 1000, 1)} GW exported` : ''} over the links to Britain.`,
       flow.basis.startsWith('ENTSO-E') ? `Mix from ENTSO-E as of ${timeOf(flow.at)}; links from Elexon, live.`
-        : est ? 'Bands marked ≈ are estimates: wind and solar from the weather at each farm, and "Gas and other" is the rest of demand. ENTSO-E\'s fuel mix replaces them once it\'s switched on.' : '',
+        : est ? 'Hatched bands marked ≈ are estimates, not measured: wind and solar are worked out from the weather at each farm, and "Gas and other" is what\'s left of demand. Solid bands are measured. ENTSO-E\'s fuel mix replaces the estimates once it\'s switched on.' : '',
     ].filter(Boolean).join(' ');
   }
 
@@ -788,12 +821,19 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const flow = L_.flow;
     const windBand = flow?.sources.find((n) => n.id === 'wind');
     const windPct = windBand ? Math.round((windBand.mw / flow.total) * 100) : null;
+    // Each figure says where it comes from: a source and time when measured, an "estimate" tag when not.
+    const src = (name, t) => `<span class="statSrc">${esc(name)}${t ? `, ${timeOf(t)}` : ''}</span>`;
+    const estTag = '<span class="estTag">estimate</span>';
+    const nieAt = L_.sources.find((s) => s.id === 'outages.NIE')?.updated;
+    const windSub = !windBand ? ''
+      : windBand.est ? `≈ ${fmt(GW(windBand.mw), 1)} GW · ${estTag} from the weather at each farm`
+      : `${fmt(GW(windBand.mw), 1)} GW · ${src(windBand.src || 'ENTSO-E', lt.wind?.t || flow.at)}`;
     $('#tiles').innerHTML = [
-      stat('Using now', demand != null ? fmt(GW(demand), 1) : '—', 'GW', lt.demand?.src === 'ENTSO-E' ? srcNote(lt.demand) : ''),
-      stat('From wind', windPct != null ? `${windBand.est ? '≈ ' : ''}${windPct}` : '—', '%', windBand ? `${windBand.est ? '≈ ' : ''}${fmt(GW(windBand.mw), 1)} GW${windBand.est ? ', estimated' : ''}` : '', 'wind'),
+      stat('Using now', demand != null ? fmt(GW(demand), 1) : '—', 'GW', lt.demand ? src(lt.demand.src, lt.demand.t) : ''),
+      stat('From wind', windPct != null ? `${windBand.est ? '≈ ' : ''}${windPct}` : '—', '%', windSub, `wind${windBand?.est ? ' est' : ''}`),
       net == null ? stat('Links to Britain', '—', '', '')
-        : stat(net >= 0 ? 'From Britain' : 'To Britain', fmt(Math.abs(net) / 1000, 2), 'GW', 'over 3 undersea links', 'links'),
-      stat('Without power', fmt(ni?.off), '', `${fmt(ni?.cuts)} cuts · Northern Ireland only`, 'cuts'),
+        : stat(net >= 0 ? 'From Britain' : 'To Britain', fmt(Math.abs(net) / 1000, 2), 'GW', `over 3 undersea links · ${src('Elexon', L_.links.net.t)}`, 'links'),
+      stat('Without power', fmt(ni?.off), '', `${fmt(ni?.cuts)} cuts · Northern Ireland only · ${src('NIE Networks', nieAt)}`, 'cuts'),
     ].join('');
     drawFlow(flow);
     vitals(lt);

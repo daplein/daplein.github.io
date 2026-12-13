@@ -52,6 +52,18 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
 .stat.wind .statV { color: #3ef0a5; }
 .stat.links .statV { color: #c4b5fd; }
 .stat.cuts .statV { color: #ff8a65; }
+.statSrc { color: #8fa3b5; white-space: nowrap; }
+.stat.est .statV { text-decoration: underline dashed 2px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 6px; }
+
+/* Measured vs estimated: estimates are hatched, dashed and tagged everywhere they appear. */
+.estTag { display: inline-block; padding: 0 6px; border: 1px dashed #f2c46d; border-radius: 9px; color: #f2c46d; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; line-height: 16px; vertical-align: 1px; }
+.key { max-width: 1200px; margin: -6px auto 14px; padding: 0 24px; color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; }
+.keyItem { display: inline-flex; align-items: center; gap: 6px; }
+.keySw { flex: none; }
+@media (max-width: 640px) { .key { padding: 0 10px; } .keyItem { align-items: flex-start; } .keySw { margin-top: 3px; } }
+.key b { color: var(--text); }
+.keySw { display: inline-block; width: 22px; height: 11px; border-radius: 2px; background: #2bb673; vertical-align: -1px; }
+.keySw.hatched { background: repeating-linear-gradient(45deg, #2bb673 0 2.5px, rgba(43, 182, 115, .18) 2.5px 6px); outline: 1.5px dashed #2bb673; outline-offset: 1px; }
 @media (max-width: 640px) {
   .strip { grid-template-columns: 1fr 1fr; row-gap: 12px; }
   .stat:nth-child(3) { border-left: 0; padding-left: 0; }
@@ -67,6 +79,7 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
 
 .mapWrap { position: relative; }
+.mapFrame { position: relative; }
 #map { display: block; width: 100%; height: auto; max-height: 680px; background: #0b1622; border-radius: 8px; touch-action: none; cursor: grab; outline: none; user-select: none; }
 #map:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
 #map.dragging { cursor: grabbing; }
@@ -157,6 +170,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .flow svg { display: block; width: 100%; overflow: visible; }
 .flow .ribbon { opacity: .55; transition: opacity .15s; }
 .flow .ribbon:hover { opacity: .9; }
+.flow .ribbon.est { opacity: .8; stroke-width: 1; stroke-dasharray: 4 3; stroke-opacity: .9; }
+.flow rect.est { stroke-width: 1.5; stroke-dasharray: 3 2; }
+.flow .flowLbl.est { font-style: italic; }
 .flow .flowLbl { fill: var(--text); font-size: 12px; }
 .flow .flowPct { fill: var(--muted); font-weight: 600; }
 .flow .flowHead { fill: #fff; font-size: 13px; font-weight: 650; }
@@ -241,3 +257,30 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #map .lakeName text { font-size: 6.5px; font-style: italic; text-anchor: middle; fill: #6f9cc4; }
 .mapTip .cardWhere { font-size: 12px; color: var(--muted); margin-top: 4px; }
 #map .border { fill: none; stroke: #6f8aa6; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+
+/* Map key: folded behind a summary on phones, always open (summary hidden) on wider screens. */
+.mapKey > summary { cursor: pointer; color: var(--muted); font-size: 13px; padding: 6px 0; }
+.mapKey > summary:hover { color: var(--text); }
+#layersBtn { display: none; }
+@media (min-width: 641px) {
+  .mapKey > summary { display: none; }
+}
+
+/* Phones: a bigger map that fills the card's width, layers behind a button, key folded. */
+@media (max-width: 640px) {
+  .layout { padding: 0 10px 16px; }
+  .card { padding: 12px; }
+  .mapCard { padding: 12px 0 4px; overflow: hidden; }
+  .mapCard > h2, .mapKey { padding: 0 12px; }
+  .mapCard > h2 { font-size: 15px; }
+  #map { height: min(64vh, 560px); max-height: none; border-radius: 0; }
+  #layersBtn { display: grid; place-items: center; }
+  .zoomBtns button { width: 38px; height: 38px; }
+  .toggles { display: none; position: absolute; z-index: 5; top: 10px; right: 58px; left: 10px; margin: 0;
+    flex-direction: column; flex-wrap: nowrap; gap: 0; padding: 6px; max-height: calc(100% - 20px); overflow: auto;
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+  .toggles.open { display: flex; }
+  .toggles label { display: flex; align-items: center; gap: 10px; padding: 9px 8px; font-size: 14px; color: var(--text); border-radius: 6px; }
+  .toggles label:active { background: rgba(255, 255, 255, .06); }
+  .toggles input { width: 18px; height: 18px; }
+}

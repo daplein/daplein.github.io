@@ -21,35 +21,42 @@
   <p id="summary" class="summary"></p>
 
   <section class="strip" id="tiles" aria-label="Headline figures"></section>
+  <p class="key"><span class="keyItem"><span class="keySw solid"></span> Measured: from the grid operators, with the source and time</span>
+    <span class="keyItem"><span class="keySw hatched"></span> <b>≈</b> <span class="estTag">estimate</span> Worked out by this site, mostly from the weather at each farm, not measured</span></p>
 
   <main class="layout">
     <section class="card mapCard">
       <h2>Where power is made, where it's off, and the links to Britain</h2>
-      <div class="toggles" role="group" aria-label="Show on map">
-        <label><input type="checkbox" data-layer="farms,planned" checked> Wind farms</label>
-        <label><input type="checkbox" data-layer="solar" checked> Solar farms</label>
-        <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
-        <label><input type="checkbox" data-layer="stabilisers" checked> Grid stabilisers</label>
-        <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
-        <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
-        <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
-        <label><input type="checkbox" data-layer="counties,places" checked> Towns and counties</label>
-        <label><input type="checkbox" data-layer="relief,water,peaks" checked> Hills and lakes</label>
-      </div>
       <div class="mapWrap">
-        <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
-          <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="outages"></g><g id="weather" class="hidden"></g>
-        </svg>
-        <div class="zoomBtns" role="group" aria-label="Zoom">
-          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
-          <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
-          <button id="zoomHome" type="button" aria-label="Show all of Ireland">⌂</button>
+        <div class="toggles" id="layers" role="group" aria-label="Show on map">
+          <label><input type="checkbox" data-layer="farms,planned" checked> Wind farms</label>
+          <label><input type="checkbox" data-layer="solar" checked> Solar farms</label>
+          <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
+          <label><input type="checkbox" data-layer="stabilisers" checked> Grid stabilisers</label>
+          <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
+          <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
+          <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
+          <label><input type="checkbox" data-layer="counties,places" checked> Towns and counties</label>
+          <label><input type="checkbox" data-layer="relief,water,peaks" checked> Hills and lakes</label>
         </div>
-        <div id="mapTip" class="mapTip" hidden></div>
-        <div class="mapCredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Natural Earth · GeoNames · Tailte Éireann · OSNI</div>
+        <div class="mapFrame">
+          <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
+            <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="outages"></g><g id="weather" class="hidden"></g>
+          </svg>
+          <div class="zoomBtns" role="group" aria-label="Zoom">
+            <button id="layersBtn" type="button" aria-label="Map layers" aria-controls="layers" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3 2 7l8 4 8-4z M2 10.5l8 4 8-4 M2 14l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+            <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+            <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+            <button id="zoomHome" type="button" aria-label="Show all of Ireland">⌂</button>
+          </div>
+          <div id="mapTip" class="mapTip" hidden></div>
+          <div class="mapCredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Natural Earth · GeoNames · Tailte Éireann · OSNI</div>
+        </div>
       </div>
-      <p class="note">Turbines are wind farms sized by capacity; they spin faster the stronger the wind at hub height (100 m) is there, and stop below 3 m/s or in a storm.
-        Panels are solar farms, brighter in stronger sunshine (<span id="farmNote">loading…</span>). Dashed turbines out at sea are offshore farms that are planned but not built.
+      <details class="mapKey" id="mapKey" open>
+        <summary>How to read the map</summary>
+        <p class="note">Turbines are wind farms sized by capacity; they spin faster the stronger the wind at hub height (100 m) is there, and stop below 3 m/s or in a storm.
+        Panels are solar farms, brighter in stronger sunshine (<span id="farmNote">loading…</span>). <span class="estTag">estimate</span> Turbine speed and panel brightness come from the weather at each farm, not from metered output, which Ireland doesn't publish per farm. Dashed turbines out at sea are offshore farms that are planned but not built.
         Round badges are power stations, sized by capacity (<span id="plantNote">loading…</span>): <span class="sq" style="background:#ef8a5a"></span> gas <span class="sq" style="background:#b56576"></span> oil <span class="sq" style="background:#8d7b6b"></span> coal <span class="sq" style="background:#a0785a"></span> peat <span class="sq" style="background:#7cb342"></span> biomass <span class="sq" style="background:#9575cd"></span> waste <span class="sq" style="background:#29a3d6"></span> hydro <span class="sq" style="background:#1e6fb8"></span> pumped storage <span class="sq" style="background:#ab47bc"></span> batteries; a dashed ring is closed.
         <span class="sq stabSw"></span> Teal flywheels are grid stabilisers (synchronous condensers), sized by the inertia they give the grid (<span id="stabNote">loading…</span>): they make no power but keep the grid steady as gas stations run less. Turning ones are in service; dashed ones are being built or under contract, due in 2027.
         Where stations sit too close together they're nudged apart, with a thin line to where each really is.
@@ -57,6 +64,7 @@
         Lines to Britain move the way power is flowing; the grey dashed line south is the Celtic Interconnector to France, still being built.
         Dotted lines are county borders; more towns appear as you zoom in, and shading shows the hills (▲ the highest summits).
         Scroll or pinch to zoom, drag to move. Point at a farm for details, including the nearest town and its county; click or tap to keep them open.</p>
+      </details>
     </section>
 
     <aside class="side">

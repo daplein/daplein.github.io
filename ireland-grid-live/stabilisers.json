@@ -1,0 +1,63 @@
+{
+  "source": "Hand-checked from EirGrid, SONI, SEM Committee, Utility Regulator and operator announcements",
+  "checked": "2026-12-13",
+  "about": "Synchronous condensers built or under contract (EirGrid/SONI Low Carbon Inertia Services phase 1, all due 2027). status: service | building | contracted. where: site = the machine itself, substation = the substation it connects to. mws = inertia in megawatt-seconds where published; mva = machine rating. Left out: connection applications and planning-stage projects (Dromore, Great Island, Carney, Taghadoe, Knockraha, Aughinish).",
+  "stabilisers": [
+    {
+      "name": "Moneypoint grid stabiliser", "operator": "ESB", "county": "Clare",
+      "lat": 52.6057, "lon": -9.4241, "where": "site",
+      "mws": 4000, "mva": null, "status": "service", "since": "2022", "target": null,
+      "note": "Built by Siemens Energy with what they call the world's largest flywheel, at the former coal station. First stage of ESB's Green Atlantic @ Moneypoint plan.",
+      "links": { "source": "https://esb.ie/news---insights/press-releases/article/2022/11/04/minister-ryan-welcomes-esb-s-50m-investment-in-synchronous-compensator-at-moneypoint" }
+    },
+    {
+      "name": "Shannonbridge B", "operator": "Lumcloon Energy", "county": "Offaly",
+      "lat": 53.2728, "lon": -8.0326, "where": "site",
+      "mws": 4000, "mva": null, "status": "service", "since": "2026", "target": null,
+      "note": "Ireland's first stabiliser paired with a battery (63 MW, 158 MWh), beside the old Shannonbridge peat station.",
+      "links": { "source": "https://www.enterprise-ireland.com/en/news/ireland-s-first-hybridised-grid-stabilisation-system" }
+    },
+    {
+      "name": "Quarry Lane", "operator": "Statkraft", "county": "Sligo",
+      "lat": 54.1778, "lon": -8.384, "where": "substation",
+      "mws": null, "mva": 250, "status": "building", "since": null, "target": "2027",
+      "note": "Connects at Srananagh substation.",
+      "links": { "website": "https://projects.statkraft.ie/quarrylane-grid-stability/", "source": "https://www.andritz.com/newsroom-en/hydro/2025-10-29-statkraft-group" }
+    },
+    {
+      "name": "Glencloosagh", "operator": "Statkraft", "county": "Kerry",
+      "lat": 52.5816, "lon": -9.3944, "where": "substation",
+      "mws": null, "mva": 250, "status": "building", "since": null, "target": "2027",
+      "note": "Beside Kilpaddoge substation on the Shannon estuary, across the water from Moneypoint.",
+      "links": { "source": "https://www.andritz.com/newsroom-en/hydro/2025-10-29-statkraft-group" }
+    },
+    {
+      "name": "Buffy Letter", "operator": "Buffy Letter Ltd", "county": "Galway",
+      "lat": 53.3581, "lon": -9.2938, "where": "substation",
+      "mws": null, "mva": null, "status": "contracted", "since": null, "target": "2027",
+      "note": "At Letter, near Moycullen, connecting at the substation inside Ardderroo wind farm.",
+      "links": { "source": "https://www.pleanala.ie/en-ie/case/320118" }
+    },
+    {
+      "name": "Wexford grid stabiliser", "operator": "Green Frog Power (Quinbrook)", "county": "Wexford",
+      "lat": 52.3404, "lon": -6.5394, "where": "substation",
+      "mws": null, "mva": null, "status": "contracted", "since": null, "target": "2027",
+      "note": "Connects at Wexford 110 kV substation. Sources differ on its inertia (963 or 2,963 MVA·s).",
+      "links": { "source": "https://www.irei.com/news/quinbrook-makes-debut-investment-in-ireland-with-wexford-synchronous-condenser-project/" }
+    },
+    {
+      "name": "Coleraine", "operator": "Statkraft", "county": "Derry/Londonderry",
+      "lat": 55.1094, "lon": -6.6874, "where": "substation",
+      "mws": null, "mva": 110, "status": "building", "since": null, "target": "2027",
+      "note": "One of the two Northern Ireland stabilisers contracted by SONI.",
+      "links": { "website": "https://www.statkraft.ie/what-we-do/Grid-Services-and-Batteries", "source": "https://www.businesseye.co.uk/news/soni-awards-contracts-for-renewable-integration-technologies/" }
+    },
+    {
+      "name": "Coolkeeragh grid stabiliser", "operator": "Statkraft", "county": "Derry/Londonderry",
+      "lat": 55.0424, "lon": -7.2472, "where": "substation",
+      "mws": null, "mva": 250, "status": "building", "since": null, "target": "late 2027",
+      "note": "Next to Coolkeeragh power station. Its connection waited on upgrades to the substation.",
+      "links": { "website": "https://www.statkraft.ie/what-we-do/Grid-Services-and-Batteries", "source": "https://www.businesseye.co.uk/news/soni-awards-contracts-for-renewable-integration-technologies/" }
+    }
+  ]
+}

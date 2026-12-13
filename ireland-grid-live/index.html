@@ -29,13 +29,16 @@
         <label><input type="checkbox" data-layer="farms,planned" checked> Wind farms</label>
         <label><input type="checkbox" data-layer="solar" checked> Solar farms</label>
         <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
+        <label><input type="checkbox" data-layer="stabilisers" checked> Grid stabilisers</label>
         <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
         <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
         <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
+        <label><input type="checkbox" data-layer="counties,places" checked> Towns and counties</label>
+        <label><input type="checkbox" data-layer="relief,water,peaks" checked> Hills and lakes</label>
       </div>
       <div class="mapWrap">
         <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
-          <g id="land"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="planned"></g><g id="farms"></g><g id="outages"></g><g id="weather" class="hidden"></g>
+          <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="outages"></g><g id="weather" class="hidden"></g>
         </svg>
         <div class="zoomBtns" role="group" aria-label="Zoom">
           <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
@@ -43,14 +46,17 @@
           <button id="zoomHome" type="button" aria-label="Show all of Ireland">⌂</button>
         </div>
         <div id="mapTip" class="mapTip" hidden></div>
-        <div class="mapCredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Natural Earth</div>
+        <div class="mapCredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Natural Earth · GeoNames · Tailte Éireann · OSNI</div>
       </div>
       <p class="note">Turbines are wind farms sized by capacity; they spin faster the stronger the wind at hub height (100 m) is there, and stop below 3 m/s or in a storm.
         Panels are solar farms, brighter in stronger sunshine (<span id="farmNote">loading…</span>). Dashed turbines out at sea are offshore farms that are planned but not built.
-        Round badges are power stations, sized by capacity (<span id="plantNote">loading…</span>): <span class="sq" style="background:#ef8a5a"></span> gas <span class="sq" style="background:#b56576"></span> oil <span class="sq" style="background:#8d7b6b"></span> coal <span class="sq" style="background:#a0785a"></span> peat <span class="sq" style="background:#7cb342"></span> biomass <span class="sq" style="background:#9575cd"></span> waste <span class="sq" style="background:#29a3d6"></span> hydro <span class="sq" style="background:#1e6fb8"></span> pumped storage <span class="sq" style="background:#ab47bc"></span> batteries; a dashed ring is closed. Where stations sit too close together they're nudged apart, with a thin line to where each really is.
+        Round badges are power stations, sized by capacity (<span id="plantNote">loading…</span>): <span class="sq" style="background:#ef8a5a"></span> gas <span class="sq" style="background:#b56576"></span> oil <span class="sq" style="background:#8d7b6b"></span> coal <span class="sq" style="background:#a0785a"></span> peat <span class="sq" style="background:#7cb342"></span> biomass <span class="sq" style="background:#9575cd"></span> waste <span class="sq" style="background:#29a3d6"></span> hydro <span class="sq" style="background:#1e6fb8"></span> pumped storage <span class="sq" style="background:#ab47bc"></span> batteries; a dashed ring is closed.
+        <span class="sq stabSw"></span> Teal flywheels are grid stabilisers (synchronous condensers), sized by the inertia they give the grid (<span id="stabNote">loading…</span>): they make no power but keep the grid steady as gas stations run less. Turning ones are in service; dashed ones are being built or under contract, due in 2027.
+        Where stations sit too close together they're nudged apart, with a thin line to where each really is.
         <span class="sw fault"></span> fault <span class="sw planned"></span> planned work, sized by customers off.
         Lines to Britain move the way power is flowing; the grey dashed line south is the Celtic Interconnector to France, still being built.
-        Scroll or pinch to zoom, drag to move. Point at a farm for details; click or tap to keep them open.</p>
+        Dotted lines are county borders; more towns appear as you zoom in, and shading shows the hills (▲ the highest summits).
+        Scroll or pinch to zoom, drag to move. Point at a farm for details, including the nearest town and its county; click or tap to keep them open.</p>
     </section>
 
     <aside class="side">
@@ -117,7 +123,7 @@
     <ul id="sources"></ul>
     <p class="note">Grid data: EirGrid Smart Grid Dashboard (all-island, 15-minute intervals), with ENTSO-E as the official backup and source of the fuel mix. Interconnector flows: Elexon BMRS (GB side, 5-minute); contains BMRS data © Elexon Limited copyright and database right <span class="year"></span>.
       Power cuts: NIE Networks PowerCheck. Warnings: Met Éireann and the Met Office. Current weather and the wind and sunshine at each farm: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0).
-      Map outline: Natural Earth. Wind farm, solar farm and power station locations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Supported by EirGrid Group Data.
+      Map outline, lakes and rivers: Natural Earth. County borders: Tailte Éireann (CC BY 4.0) and OSNI (Open Government Licence). Towns: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Hill shading: Terrarium elevation tiles (Mapzen, SRTM and others, AWS Open Data). Wind farm, solar farm and power station locations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Supported by EirGrid Group Data.
       This is a prototype using public feeds without formal agreements; figures can lag by 15 minutes or more.</p>
     <div id="site-visitors"></div>
   </footer>

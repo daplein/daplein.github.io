@@ -175,6 +175,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mapTip .cardBar { height: 6px; border-radius: 3px; background: #2b3a4a; margin: 8px 0 4px; overflow: hidden; }
 .mapTip .cardBar span { display: block; height: 100%; border-radius: 3px; }
 .mapTip .cardLine { color: var(--text); }
+.mapTip .cardLine + .cardLine { margin-top: 4px; }
 .mapTip .cardNote { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .mapTip .cardClose { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
 
@@ -203,8 +204,40 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .mapTip .cardLinks .sep { color: var(--muted); margin: 0 5px; }
 .mapTip .cardHint { color: var(--muted); font-size: 11px; margin-top: 3px; font-style: italic; }
 
+/* grid stabilisers (synchronous condensers): a flywheel that turns at a steady pace when in service */
+#map .stab .disc { fill: #0e7c86; stroke: #0b1622; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#map .stab .wheel { transform-origin: 0 0; animation: spin 4s linear infinite; }
+#map .stab .rim, #map .stab .wheel line { fill: none; stroke: #e6fbfd; stroke-width: 1; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+#map .stab .hub { fill: #e6fbfd; }
+#map .stab.planned .disc { fill: #0b1622; stroke: #26c6da; stroke-dasharray: 3 2; stroke-width: 1.4; }
+#map .stab.planned .wheel { animation: none; opacity: .75; }
+#map .stab.planned .rim, #map .stab.planned .wheel line { stroke: #26c6da; }
+#map .stab.planned .hub { fill: #26c6da; }
+#map .stab .leader { stroke: #cfd8e3; stroke-width: 1; opacity: 0; vector-effect: non-scaling-stroke; }
+#map .stab.moved .leader { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { #map .stab .wheel { animation: none; } }
+.sq.stabSw { background: #0e7c86; box-shadow: inset 0 0 0 1.5px #e6fbfd; }
+
 /* coastline: light outline for the whole island, detailed one once zoomed in */
 #map .coastFine { display: none; }
 #map.fineCoast .coastFine { display: inline; }
 #map.fineCoast .coastLight { display: none; }
+/* towns, counties and landscape */
+#map #relief image { pointer-events: none; }
+#map .lake { fill: #0b1622; stroke: #2c4660; stroke-width: .6; vector-effect: non-scaling-stroke; }
+#map .river { fill: none; stroke: #27445f; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+#map .river.big { stroke-width: 1.6; }
+#map .county { fill: none; stroke: #8aa3bd; stroke-width: 1.1; stroke-dasharray: 1.5 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .8; }
+#map .countyName { font-size: calc(6.5px * var(--s, 1)); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; text-anchor: middle; fill: #6f89a3; opacity: .55; pointer-events: none; }
+#map .lbl { pointer-events: none; }
+#map .lbl text { font-size: 7px; fill: #c3d0dc; paint-order: stroke; stroke: #0b1622; stroke-width: 2.2px; stroke-linejoin: round; }
+#map .town circle { fill: #e6edf3; stroke: #0b1622; stroke-width: .6; }
+#map .town.t1 text { font-size: 9.5px; font-weight: 600; fill: #eef3f8; }
+#map .town.t2 text { font-size: 8px; fill: #d4dee8; }
+#map .town.t3 text { fill: #a9b8c7; }
+#map .peakMark { fill: #c4ae8c; stroke: #0b1622; stroke-width: .5; }
+#map .peak text { font-size: 6.5px; fill: #cdb998; }
+#map .peak .ele { fill: #9f8f76; }
+#map .lakeName text { font-size: 6.5px; font-style: italic; text-anchor: middle; fill: #6f9cc4; }
+.mapTip .cardWhere { font-size: 12px; color: var(--muted); margin-top: 4px; }
 #map .border { fill: none; stroke: #6f8aa6; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }

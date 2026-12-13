@@ -27,6 +27,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
   const svg = $('#map');
   const g = (id) => svg.querySelector(`#${id}`);
+  const layerOn = (kind) => !g({ solar: 'solar', planned: 'planned', plant: 'plants', stab: 'stabilisers' }[kind] || 'farms').classList.contains('hidden');
   const tip = $('#mapTip');
 
   // Approximate cable routes: converter station -> landfall -> landfall -> converter station.
@@ -78,16 +79,32 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       <g class="off"><g class="sz"><circle class="badge" r="${R.toFixed(2)}" style="--c:${colour}"/><g class="glyph" transform="scale(${k})">${glyph}</g></g></g></g>`;
   }
 
-  // Stations that overlap on screen are nudged apart (bigger ones move less), with a thin
-  // line back to where each really is. Runs on every zoom or pan; ~70 stations, cheap.
+  // Grid stabilisers (synchronous condensers): a flywheel, sized by the inertia it gives the grid.
+  // In service: it turns at a steady pace, because the real machines spin in step with the grid's 50 Hz all the time.
+  // Being built or contracted: dashed and still.
+  const STAB_STATUS = { service: 'In service', building: 'Being built', contracted: 'Contracted' };
+  const stabR = (mws) => 3.6 + Math.sqrt(mws || 2000) * 0.09;
+  function stabSVG(s, i) {
+    const R = stabR(s.mws), hub = R * 0.28;
+    const spokes = [0, 120, 240].map((a) => `<line x1="0" y1="${(-hub).toFixed(2)}" x2="0" y2="${(-R * 0.78).toFixed(2)}" transform="rotate(${a})"/>`).join('');
+    return `<g class="stab${s.status === 'service' ? '' : ' planned'}" data-i="${i}" transform="translate(${xy(s.lat, s.lon).join(',')})">
+      <line class="leader" x1="0" y1="0" x2="0" y2="0"/>
+      <g class="off"><g class="sz"><circle class="disc" r="${R.toFixed(2)}"/><g class="wheel">
+        <circle class="rim" r="${(R * 0.78).toFixed(2)}"/>${spokes}<circle class="hub" r="${hub.toFixed(2)}"/>
+      </g></g></g></g>`;
+  }
+
+  // Stations and stabilisers that overlap on screen are nudged apart (bigger ones move less), with a thin
+  // line back to where each really is. Runs on every zoom or pan; ~80 badges, cheap.
+  const BADGE_R = { plant: (f) => badgeR(f.mw), stab: (f) => stabR(f.mws) };
   function spreadPlants() {
-    const items = hoverables.filter((h) => h.kind === 'plant');
+    const items = hoverables.filter((h) => BADGE_R[h.kind] && layerOn(h.kind));
     if (!items.length) return;
     const rect = svg.getBoundingClientRect();
     if (!rect.width) return;
     const ppu = rect.width / view.w; // screen px per map unit
     const s = parseFloat(svg.style.getPropertyValue('--s')) || 1;
-    const pts = items.map((h) => ({ h, x: (h.p[0] - view.x) * ppu, y: (h.p[1] - view.y) * ppu, ox: 0, oy: 0, r: badgeR(h.f.mw) * s * ppu + 1.5 }));
+    const pts = items.map((h) => ({ h, x: (h.p[0] - view.x) * ppu, y: (h.p[1] - view.y) * ppu, ox: 0, oy: 0, r: BADGE_R[h.kind](h.f) * s * ppu + 1.5 }));
     const vis = pts.filter((q) => q.x > -60 && q.y > -60 && q.x < rect.width + 60 && q.y < rect.height + 60);
     for (let it = 0; it < 60; it++) {
       let moved = false;
@@ -162,12 +179,14 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   const CELL_OF = (cell, f) => `${(Math.round(f.lat / cell) * cell).toFixed(2)},${(Math.round(f.lon / cell) * cell).toFixed(2)}`;
 
   async function drawBase() {
-    const [shapes, wf, sf, pl] = await Promise.all(['map.json', 'wind-farms.json', 'solar-farms.json', 'plants.json']
+    const [shapes, wf, sf, pl, st] = await Promise.all(['map.json', 'wind-farms.json', 'solar-farms.json', 'plants.json', 'stabilisers.json']
       .map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
     farms = { wind: wf.farms, solar: sf.farms };
     const plants = pl?.plants || [];
+    const stabs = st?.stabilisers || [];
     // biggest drawn last so it sits on top; data-i is the index in plants
     g('plants').innerHTML = plants.map((p, i) => [p, i]).reverse().map(([p, i]) => plantSVG(p, i)).join('');
+    g('stabilisers').innerHTML = stabs.map((s, i) => stabSVG(s, i)).join('');
     g('land').innerHTML =
       shapes.gb.map((d) => `<path class="gb" d="${d}"/>`).join('') +
       (shapes.island // OpenStreetMap coastline (tools/build-coast.mjs)
@@ -189,11 +208,124 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       ...sf.farms.map((f) => ({ kind: 'solar', f, p: project(f.lon, f.lat) })),
       ...PLANNED_OFFSHORE.map((f) => ({ kind: 'planned', f, p: project(f.lon, f.lat) })),
       ...plants.map((f, i) => ({ kind: 'plant', f, p: project(f.lon, f.lat), el: g('plants').querySelector(`[data-i="${i}"]`) })),
+      ...stabs.map((f, i) => ({ kind: 'stab', f, p: project(f.lon, f.lat), el: g('stabilisers').querySelector(`[data-i="${i}"]`) })),
     ];
     spreadPlants();
     if (plants.length) $('#plantNote').textContent = `${plants.length} power stations, ${fmt(plants.reduce((a, p) => a + p.mw, 0) / 1000, 1)} GW`;
+    if (stabs.length) {
+      const on = stabs.filter((s) => s.status === 'service').length;
+      $('#stabNote').textContent = `${stabs.length} sites: ${on} in service, ${stabs.length - on} being built or contracted`;
+    }
     const tw = wf.farms.reduce((a, f) => a + (f.mw || 0), 0), ts = sf.farms.reduce((a, f) => a + (f.mw || 0), 0);
     $('#farmNote').textContent = `${wf.farms.length} wind farms (${fmt(tw / 1000, 1)} GW) and ${sf.farms.length} solar farms (${fmt(ts / 1000, 1)} GW)`;
+    drawPlaces(shapes).catch((e) => console.warn('places', e));
+  }
+
+  // ---- towns, counties and landscape: places.json (tools/build-places.mjs), relief.png (tools/build-relief.mjs).
+  // Loaded after the farms so they never hold the map up.
+  let places = null; // { counties: [{ name, path }], towns: [{ name, lat, lon, pop }] }
+  let labels = []; // town, summit and lake names; placeLabels() shows the ones that fit at this zoom
+  const pathCtx = document.createElement('canvas').getContext('2d'); // for "which county is this in"
+  const km = (lat1, lon1, lat2, lon2) => {
+    const r = Math.PI / 180, a = Math.sin(((lat2 - lat1) * r) / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lon2 - lon1) * r) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(a));
+  };
+  async function drawPlaces(shapes) {
+    const pl = await fetch('places.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (!pl) return;
+    const land = [...(shapes.island || [...shapes.ireland, ...shapes.ni]), ...shapes.gb];
+    g('relief').innerHTML = `<clipPath id="landClip">${land.map((d) => `<path d="${d}"/>`).join('')}</clipPath>
+      <image href="relief.png" x="0" y="0" width="${WIDTH}" height="${HEIGHT}" preserveAspectRatio="none" clip-path="url(#landClip)"/>`;
+    g('counties').innerHTML = pl.counties.map((c) => `<path class="county" d="${c.d}"/>`).join('')
+      + pl.counties.map((c) => `<text class="countyName" x="${c.label[0]}" y="${c.label[1]}">${esc(c.name)}</text>`).join('');
+    const towns = pl.towns.map(([name, lat, lon, pop]) => ({ name, lat, lon, pop }));
+    places = { counties: pl.counties.map((c) => ({ name: c.name, path: new Path2D(c.d) })), towns };
+
+    // each label: where, its markup, text width and font size in label units, the zoom it appears at, priority (low first)
+    const L = [];
+    const label = (cls, x, y, inner, w, fs, minZ, pri, centred) => L.push({ cls, x, y, inner, w, fs, minZ, pri, centred });
+    for (const t of towns) {
+      // places in a big neighbour's shadow (Tallaght, Swords) wait until you zoom in
+      const satellite = t.satellite = towns.some((b) => b.pop >= 5 * t.pop && km(t.lat, t.lon, b.lat, b.lon) < 16);
+      const tier = t.pop >= 40000 ? 1 : t.pop >= 12000 ? 2 : 3;
+      const fs = [0, 9.5, 8, 7][tier];
+      let minZ = t.pop >= 40000 ? 1 : t.pop >= 15000 ? 1.8 : t.pop >= 6000 ? 3 : t.pop >= 2500 ? 5 : 8;
+      if (satellite) minZ = Math.max(minZ, 4);
+      const [x, y] = project(t.lon, t.lat);
+      label(`town t${tier}`, x, y, `<circle r="${tier === 1 ? 1.7 : 1.3}"/><text x="2.8" y="${(fs * 0.35).toFixed(2)}">${esc(t.name)}</text>`,
+        2.8 + t.name.length * fs * (tier === 1 ? 0.6 : 0.55), fs, minZ, tier === 1 && minZ === 1 ? 0 : 2 + 1 / t.pop);
+    }
+    for (const [name, lat, lon, ele] of pl.peaks) {
+      const [x, y] = project(lon, lat), text = `${name} ${fmt(ele)} m`;
+      label('peak', x, y, `<path class="peakMark" d="M0,-2.4L2.2,1.4H-2.2Z"/><text x="3" y="1.6">${esc(name)} <tspan class="ele">${fmt(ele)} m</tspan></text>`,
+        3 + text.length * 6.5 * 0.52, 6.5, 1.6, 1);
+    }
+    pl.lakes.filter((l) => l.name).forEach((l, i) => label('lakeName', l.label[0], l.label[1], `<text>${esc(l.name)}</text>`,
+      l.name.length * 6.5 * 0.5, 6.5, i < 3 ? 1.3 : 2.5, 1, true));
+    L.sort((a, b) => a.pri - b.pri);
+    const lbl = (cls) => L.map((l, i) => [l, i]).filter(([l]) => l.cls.split(' ')[0] === cls)
+      .map(([l, i]) => `<g class="lbl ${l.cls}" data-li="${i}" transform="translate(${l.x.toFixed(1)},${l.y.toFixed(1)})"><g class="sz">${l.inner}</g></g>`).join('');
+
+    g('water').innerHTML = pl.rivers.map((r) => `<path class="river${r.rank <= 8 ? ' big' : ''}" d="${r.d}"/>`).join('')
+      + pl.lakes.map((l) => `<path class="lake" d="${l.d}"/>`).join('')
+      + lbl('lakeName');
+    // summit triangles always show with the landscape; their names only when there's room
+    g('peaks').innerHTML = pl.peaks.map(([, lat, lon]) => `<g transform="translate(${xy(lat, lon).join(',')})"><g class="sz"><path class="peakMark" d="M0,-2.4L2.2,1.4H-2.2Z"/></g></g>`).join('')
+      + lbl('peak');
+    g('places').innerHTML = lbl('town');
+    svg.querySelectorAll('.lbl[data-li]').forEach((el) => { L[+el.dataset.li].el = el; el.style.display = 'none'; });
+    labels = L;
+    placeLabels();
+  }
+
+  // Show the most important names that fit on screen without overlapping; runs on every zoom or pan.
+  function placeLabels() {
+    if (!labels.length) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const z = WIDTH / view.w, ppu = rect.width / view.w;
+    const k = (Math.pow(Math.min(z, 8), 0.35) / z) * ppu; // screen px per label unit (labels sit inside .sz)
+    const placed = [];
+    for (const l of labels) {
+      let on = z >= l.minZ;
+      if (on) {
+        const sx = (l.x - view.x) * ppu, sy = (l.y - view.y) * ppu;
+        const x0 = l.centred ? sx - (l.w / 2) * k : sx - 2 * k, x1 = l.centred ? sx + (l.w / 2) * k : sx + l.w * k;
+        const box = [x0 - 2, sy - l.fs * 0.6 * k - 1, x1 + 2, sy + l.fs * 0.5 * k + 1];
+        on = box[0] >= 0 && box[2] <= rect.width && box[1] >= 0 && box[3] <= rect.height // whole name on screen
+          && !placed.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
+        if (on) placed.push(box);
+      }
+      if (!!l.on !== on) { l.el.style.display = on ? '' : 'none'; l.on = on; }
+    }
+  }
+
+  // "8 km north-west of Ennis, Co. Clare · 34 km from Limerick" for a hover card
+  const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+  function whereHTML(f) {
+    if (!places || f.lat == null || f.lon == null) return '';
+    const [x, y] = project(f.lon, f.lat);
+    // inside a county, or within ~1.5 km of one (the simplified borders cut off spits like Poolbeg)
+    pathCtx.lineWidth = 3.2;
+    const county = places.counties.find((c) => pathCtx.isPointInPath(c.path, x, y)) || places.counties.find((c) => pathCtx.isPointInStroke(c.path, x, y));
+    let near = null, big = null, city = null;
+    for (const t of places.towns) {
+      const d = km(f.lat, f.lon, t.lat, t.lon);
+      if (!near || d < near.d) near = { t, d };
+      if (t.pop >= 40000 && !t.satellite && (!big || d < big.d)) big = { t, d }; // not suburbs like Tallaght
+      if (t.pop >= 100000 && d < 7) city = { t, d, centre: true };
+    }
+    if (!near) return '';
+    const from = (n) => {
+      if (n.d < 1.5) return `in ${n.centre ? 'central ' : ''}${esc(n.t.name)}`;
+      const ang = Math.atan2((f.lon - n.t.lon) * Math.cos((f.lat * Math.PI) / 180), f.lat - n.t.lat) * 180 / Math.PI;
+      return `${fmt(n.d)} km ${COMPASS[(Math.round(ang / 45) + 8) % 8]} of ${esc(n.t.name)}${n.centre ? ' city centre' : ''}`;
+    };
+    const ref = city || near; // inside a city, say where in it rather than naming a suburb
+    let text = county ? `${from(ref)}, Co. ${esc(county.name)}` : `At sea, ${from(ref)}`;
+    text = text[0].toUpperCase() + text.slice(1);
+    if (big && big.t !== ref.t && big.d < 80) text += ` · ${fmt(big.d)} km from ${esc(big.t.name)}`;
+    return `<div class="cardWhere">${text}</div>`;
   }
 
   // What the hover card shows for each farm; refreshed with the weather.
@@ -261,6 +393,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   // layer toggles
   document.querySelectorAll('[data-layer]').forEach((cb) => cb.addEventListener('change', () => {
     cb.dataset.layer.split(',').forEach((id) => g(id).classList.toggle('hidden', !cb.checked));
+    spreadPlants(); // stations and stabilisers only make room for what's shown
   }));
 
   // ---- zoom and pan: wheel or pinch to zoom, drag to pan, buttons, double-click
@@ -276,6 +409,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     svg.classList.toggle('zoomed', z > 1.01);
     updateCoast(z);
     spreadPlants();
+    placeLabels();
   };
   function zoomAt(factor, cx, cy) { // cx,cy in map units
     const z = WIDTH / view.w;
@@ -348,7 +482,6 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   // Tap or click keeps it open (phones, or to read it while the turbines spin).
   const SNAP_PX = 22;
   let pinned = null, current = null;
-  const layerOn = (kind) => !g({ solar: 'solar', planned: 'planned', plant: 'plants' }[kind] || 'farms').classList.contains('hidden');
   const posOf = (h) => (h.d ? [h.p[0] + h.d[0], h.p[1] + h.d[1]] : h.p); // drawn position, after any nudge
   function nearest(clientX, clientY) {
     const r = svg.getBoundingClientRect();
@@ -374,21 +507,32 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       l.website && a(l.website, f.links?.osm ? 'Website' : 'Project website'),
       l.operator && a(l.operator, `About ${decodeURIComponent(l.operator.split('/wiki/')[1] || 'the operator').replace(/_/g, ' ').replace(/ \(.*\)$/, '')}`),
       l.osm && a(l.osm, 'OpenStreetMap'),
+      l.source && a(l.source, 'Source'),
     ].filter(Boolean);
     return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>${isPinned ? '' : '<div class="cardHint">Click to keep this open and use the links</div>'}`;
   }
   function cardHTML(h, isPinned = false) {
     const f = h.f;
     if (h.kind === 'planned') {
-      return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">Offshore wind · about ${fmt(f.mw)} MW</div>
+      return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">Offshore wind · about ${fmt(f.mw)} MW</div>${whereHTML(f)}
         <div class="cardLine">Planned, not built yet. Location approximate.</div>${linksHTML(f, isPinned)}`;
+    }
+    if (h.kind === 'stab') {
+      const when = f.status === 'service' ? f.since && `since ${esc(f.since)}` : f.target && `due ${esc(f.target)}`;
+      const meta = ['Grid stabiliser', f.mws ? `${fmt(f.mws)} MWs inertia` : f.mva ? `${fmt(f.mva)} MVA` : null, f.operator && esc(f.operator), when]
+        .filter(Boolean).join(' · ');
+      const where = { substation: 'Placed at the substation it connects to; the machine itself may be nearby.', town: 'Location approximate.' }[f.where];
+      return `<div class="cardTitle">${esc(f.name)}${f.status === 'service' ? '' : ` <span class="cardTag">${esc(STAB_STATUS[f.status] || f.status)}</span>`}</div>
+        <div class="cardMeta">${meta}</div>
+        <div class="cardLine">A heavy flywheel spinning in step with the grid. It makes no electricity, but steadies frequency and voltage the way big power stations used to, so more wind and solar can run at once.</div>
+        ${f.note ? `<div class="cardLine">${esc(f.note)}</div>` : ''}${where ? `<div class="cardNote">${esc(where)}</div>` : ''}${linksHTML(f, isPinned)}`;
     }
     if (h.kind === 'plant') {
       const [fuel, colour] = PLANT_FUEL[f.fuel] || PLANT_FUEL.other;
       const meta = [`<span class="cardFuel" style="background:${colour}"></span>${esc(fuel)}`, `${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW`, f.operator && esc(f.operator), f.since && `since ${esc(String(f.since).slice(0, 4))}`]
         .filter(Boolean).join(' · ');
       const what = f.note || { storage: 'Charges when power is plentiful, discharges to balance the grid.', pumped: 'Pumps water uphill when power is cheap and generates at peaks.' }[f.fuel];
-      return `<div class="cardTitle">${esc(f.name)}${f.status === 'closed' ? ' <span class="cardTag">closed</span>' : ''}</div><div class="cardMeta">${meta}</div>
+      return `<div class="cardTitle">${esc(f.name)}${f.status === 'closed' ? ' <span class="cardTag">closed</span>' : ''}</div><div class="cardMeta">${meta}</div>${whereHTML(f)}
         ${what ? `<div class="cardLine">${esc(what)}</div>` : ''}
         ${f.status === 'closed' ? '' : '<div class="cardNote">Live output for each station isn\'t public in real time yet.</div>'}${linksHTML(f, isPinned)}`;
     }
@@ -398,7 +542,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const bar = live ? `<div class="cardBar"><span style="width:${Math.round(live.pct * 100)}%;background:${h.kind === 'solar' ? '#ffd54f' : '#3ef0a5'}"></span></div>
       <div class="cardLine"><b>${live.mwNow != null ? `≈ ${fmt(live.mwNow, live.mwNow < 10 ? 1 : 0)} MW` : ''}</b> ${f.mw ? `of ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : ''} (${Math.round(live.pct * 100)}%) · ${esc(live.line)}</div>
       <div class="cardNote">Estimated from the local weather, not measured.</div>` : '';
-    return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">${meta}</div>${bar}${linksHTML(f, isPinned)}`;
+    return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">${meta}</div>${whereHTML(f)}${bar}${linksHTML(f, isPinned)}`;
   }
   function placeCard(h) {
     const wrap = svg.parentElement.getBoundingClientRect(), r = svg.getBoundingClientRect();

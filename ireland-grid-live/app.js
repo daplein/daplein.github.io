@@ -149,9 +149,12 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       </g></g></g></g>`;
   }
   function panelSVG(f, tipText) {
-    const s = 2.4 + Math.sqrt(f.mw || 2) * 0.42;
+    // sized by capacity like the turbines, with a floor so small farms stay visible
+    const s = 3.4 + Math.sqrt(f.mw || 4) * 0.5;
+    const box = `x="${(-s).toFixed(1)}" y="${(-s * 0.62).toFixed(1)}" width="${(2 * s).toFixed(1)}" height="${(1.24 * s).toFixed(1)}" rx="0.6"`;
     return `<g class="solar" transform="translate(${xy(f.lat, f.lon).join(',')})">
       <g class="sz"><g transform="skewX(-18)">
+        <rect class="halo" ${box}/>
         <rect class="panel" x="${(-s).toFixed(1)}" y="${(-s * 0.62).toFixed(1)}" width="${(2 * s).toFixed(1)}" height="${(1.24 * s).toFixed(1)}" rx="0.6"/>
         <path class="cells" d="M${(-s / 3).toFixed(1)},${(-s * 0.62).toFixed(1)}v${(1.24 * s).toFixed(1)}M${(s / 3).toFixed(1)},${(-s * 0.62).toFixed(1)}v${(1.24 * s).toFixed(1)}M${(-s).toFixed(1)},0h${(2 * s).toFixed(1)}"/>
       </g></g></g>`;

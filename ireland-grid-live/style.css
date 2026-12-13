@@ -102,9 +102,13 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
 
 /* solar farms: --sf is sunshine as a share of full sun (0..1) */
 #map .solar { --sf: 0; }
-#map .solar .panel { fill: color-mix(in srgb, #ffd54f calc(var(--sf) * 100%), #2d4a6b); stroke: #9fb6cc; stroke-width: .4; }
+/* Solar panels: always a yellow outline so they read on the dark land; the fill turns yellow
+   with the sunshine; at night just the outline, dimmed. A dark halo keeps them off the hills. */
+#map .solar .halo { fill: none; stroke: #0b1622; stroke-width: 2.4; stroke-linejoin: round; opacity: .85; }
+#map .solar .panel { fill: color-mix(in srgb, #ffd54f calc(15% + var(--sf) * 85%), #1b2b3c); stroke: #ffd54f; stroke-width: .8; }
 #map .solar .cells { stroke: rgba(11, 22, 34, .7); stroke-width: .35; fill: none; }
-#map .solar.night .panel { fill: #1f3349; stroke: #4f647a; }
+#map .solar.night .panel { fill: #1b2b3c; stroke-opacity: .6; }
+#map .solar.night .cells { stroke: rgba(255, 213, 79, .25); }
 
 #map .cut { stroke-width: 1; }
 #map .cut.fault { fill: rgba(239, 83, 80, .5); stroke: #ef5350; }

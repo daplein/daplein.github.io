@@ -182,10 +182,11 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* hover card and highlight */
 #map .hoverRing { fill: none; stroke: #fff; stroke-width: 1.2; opacity: .85; pointer-events: none; }
-.mapTip { position: absolute; z-index: 5; width: max-content; max-width: 260px; pointer-events: none;
+.mapTip { position: absolute; z-index: 5; width: max-content; max-width: 260px; pointer-events: auto;
   background: rgba(23, 33, 44, .97); border: 1px solid #3a4c60; border-radius: 10px; padding: 10px 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 12px; line-height: 1.4; }
-.mapTip.pinned { pointer-events: auto; border-color: var(--blue); padding-right: 28px; }
+.mapTip.plain { pointer-events: none; }
+.mapTip.pinned { border-color: var(--blue); padding-right: 28px; }
 .mapTip .cardTitle { font-size: 14px; font-weight: 650; color: #fff; }
 .mapTip .cardMeta { color: var(--muted); margin-top: 2px; }
 .mapTip .cardBar { height: 6px; border-radius: 3px; background: #2b3a4a; margin: 8px 0 4px; overflow: hidden; }
@@ -216,7 +217,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #map .plant.tiny .glyph { display: none; }
 .mapTip .cardLinks { margin-top: 8px; padding-top: 6px; border-top: 1px solid #2b3a4a; font-size: 12px; }
 .mapTip .cardLinks a { color: #8ab4ff; text-decoration: none; }
-.mapTip.pinned .cardLinks a:hover { text-decoration: underline; }
+.mapTip .cardLinks a:hover { text-decoration: underline; }
 .mapTip .cardLinks .sep { color: var(--muted); margin: 0 5px; }
 .mapTip .cardHint { color: var(--muted); font-size: 11px; margin-top: 3px; font-style: italic; }
 

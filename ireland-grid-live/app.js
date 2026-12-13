@@ -521,7 +521,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     }
     return best;
   }
-  // "Wikipedia · Website · About ESB Group · OpenStreetMap"; clickable once the card is pinned
+  // "Wikipedia · Website · About ESB Group · OpenStreetMap"; the mouse can move into the card to use them
   function linksHTML(f, isPinned) {
     const l = f.links;
     if (!l) return '';
@@ -534,7 +534,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       l.osm && a(l.osm, 'OpenStreetMap'),
       l.source && a(l.source, 'Source'),
     ].filter(Boolean);
-    return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>${isPinned ? '' : '<div class="cardHint">Click to keep this open and use the links</div>'}`;
+    return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>${isPinned ? '' : '<div class="cardHint">Click the farm to keep this card open</div>'}`;
   }
   function cardHTML(h, isPinned = false) {
     const f = h.f;
@@ -595,23 +595,40 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   ring.setAttribute('class', 'hoverRing sz'); ring.setAttribute('r', '9');
   hl.appendChild(ring); hl.style.display = 'none';
   svg.appendChild(hl);
+  // The card stays open a moment after the pointer leaves its farm, so the mouse can move into it
+  // and click its links; a different farm passed on the way only takes over after a short pause.
+  const GRACE = 350, SWITCH_AFTER = 160;
+  let hideTimer = null, switchTimer = null, switchTo = null;
+  const clearTimers = () => { clearTimeout(hideTimer); clearTimeout(switchTimer); hideTimer = switchTimer = switchTo = null; };
+  const hideSoon = () => { clearTimeout(switchTimer); switchTimer = switchTo = null; if (!hideTimer) hideTimer = setTimeout(() => { hideTimer = null; if (!pinned) hide(); }, GRACE); };
   function show(h) {
+    clearTimers();
     current = h;
+    tip.classList.remove('plain');
     tip.classList.toggle('pinned', h === pinned);
     tip.innerHTML = cardHTML(h, h === pinned) + (h === pinned ? '<button class="cardClose" type="button" aria-label="Close">×</button>' : '');
     placeCard(h);
   }
-  function hide() { current = null; tip.hidden = true; hl.style.display = 'none'; }
+  function hide() { clearTimers(); current = null; tip.hidden = true; hl.style.display = 'none'; }
   function showTip(e) {
     if (pinned) return;
     const h = nearest(e.clientX, e.clientY);
-    if (h) { if (h !== current) show(h); return; }
+    if (h) {
+      if (h === current) { clearTimers(); return; }
+      if (!current) { show(h); return; }
+      clearTimeout(hideTimer); hideTimer = null;
+      if (switchTo !== h) { clearTimeout(switchTimer); switchTo = h; switchTimer = setTimeout(() => { if (!pinned) show(h); }, SWITCH_AFTER); }
+      return;
+    }
+    // a farm's card is open: give the pointer time to reach it
+    if (current) { hideSoon(); return; }
     // not near a farm: fall back to plain labels on links and power cuts
     const el = e.target.closest('[data-tip]');
     if (!el) { hide(); return; }
-    current = null; hl.style.display = 'none';
+    hl.style.display = 'none';
     const box = svg.parentElement.getBoundingClientRect();
     tip.classList.remove('pinned');
+    tip.classList.add('plain');
     tip.innerHTML = `<div class="cardLine">${esc(el.dataset.tip)}</div>`;
     tip.hidden = false;
     tip.style.left = `${Math.min(e.clientX - box.left + 14, box.width - tip.offsetWidth - 6)}px`;
@@ -625,7 +642,9 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     if (h) { pinned = h; show(h); } else if (pinned) { pinned = null; hide(); }
   });
   tip.addEventListener('click', (e) => { if (e.target.closest('.cardClose')) { pinned = null; hide(); } });
-  svg.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  svg.addEventListener('pointerleave', () => { if (pinned) return; if (current) hideSoon(); else hide(); });
+  tip.addEventListener('pointerenter', () => { if (current) clearTimers(); });
+  tip.addEventListener('pointerleave', (e) => { if (!pinned && current && !svg.contains(e.relatedTarget)) hideSoon(); });
   // keep a pinned card attached while zooming or dragging
   const _apply = applyView;
   applyView = function () { _apply(); if (pinned) placeCard(pinned); else if (current) hide(); };

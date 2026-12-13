@@ -3,6 +3,7 @@
   {"title": "Rune Bastion", "emoji": "🏰", "text": "Build and upgrade elemental towers along a winding road and hold the gate for 40 waves. Best with a mouse and keyboard.", "href": "rune-bastion/", "section": "Games"},
   {"title": "Photos to JPEG", "emoji": "🖼️", "text": "Turn a folder or zip of mixed photos (iPhone HEIC, PNG, WEBP…) into JPEGs only. Runs in your browser: nothing is uploaded.", "href": "photos-to-jpeg/"},
   {"title": "Wing Alert", "icon": "wing-alert/logo.svg", "text": "Daily wingfoiling conditions for the Wicklow coast: forecast, wind map, tides and spot guides.", "href": "wing-alert/"},
+  {"title": "Ireland Grid Live", "emoji": "⚡", "text": "The island of Ireland's electricity right now: where it comes from, every wind and solar farm, the links to Britain, power cuts and weather warnings.", "href": "ireland-grid-live/"},
   {"title": "Circus Festival Tralee 2026", "emoji": "🎪", "text": "Unofficial schedule for the festival: shows, workshops and venues.", "href": "circus-2026/"},
   {"title": "GamePlan", "emoji": "🏓", "text": "Plan pickleball training sessions: players, courts and rounds.", "href": "game-plan.html"},
   {"title": "Pickleball training", "emoji": "🎾", "text": "The earlier version of the training planner.", "href": "pickleball-training.html"}

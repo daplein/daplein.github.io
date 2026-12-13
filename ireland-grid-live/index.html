@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ireland Grid Live · the island's electricity, right now</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <h1>Ireland Grid Live</h1>
+        <p class="sub">All-island electricity, power cuts and weather · <span id="updated">loading…</span></p>
+      </div>
+    </div>
+    <span class="proto">Prototype</span>
+  </header>
+
+  <p id="summary" class="summary"></p>
+
+  <section class="strip" id="tiles" aria-label="Headline figures"></section>
+
+  <main class="layout">
+    <section class="card mapCard">
+      <h2>Where power is made, where it's off, and the links to Britain</h2>
+      <div class="toggles" role="group" aria-label="Show on map">
+        <label><input type="checkbox" data-layer="farms,planned" checked> Wind farms</label>
+        <label><input type="checkbox" data-layer="solar" checked> Solar farms</label>
+        <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
+        <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
+        <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
+        <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
+      </div>
+      <div class="mapWrap">
+        <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
+          <g id="land"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="planned"></g><g id="farms"></g><g id="outages"></g><g id="weather" class="hidden"></g>
+        </svg>
+        <div class="zoomBtns" role="group" aria-label="Zoom">
+          <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+          <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+          <button id="zoomHome" type="button" aria-label="Show all of Ireland">⌂</button>
+        </div>
+        <div id="mapTip" class="mapTip" hidden></div>
+        <div class="mapCredit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Natural Earth</div>
+      </div>
+      <p class="note">Turbines are wind farms sized by capacity; they spin faster the stronger the wind at hub height (100 m) is there, and stop below 3 m/s or in a storm.
+        Panels are solar farms, brighter in stronger sunshine (<span id="farmNote">loading…</span>). Dashed turbines out at sea are offshore farms that are planned but not built.
+        Round badges are power stations, sized by capacity (<span id="plantNote">loading…</span>): <span class="sq" style="background:#ef8a5a"></span> gas <span class="sq" style="background:#b56576"></span> oil <span class="sq" style="background:#8d7b6b"></span> coal <span class="sq" style="background:#a0785a"></span> peat <span class="sq" style="background:#7cb342"></span> biomass <span class="sq" style="background:#9575cd"></span> waste <span class="sq" style="background:#29a3d6"></span> hydro <span class="sq" style="background:#1e6fb8"></span> pumped storage <span class="sq" style="background:#ab47bc"></span> batteries; a dashed ring is closed. Where stations sit too close together they're nudged apart, with a thin line to where each really is.
+        <span class="sw fault"></span> fault <span class="sw planned"></span> planned work, sized by customers off.
+        Lines to Britain move the way power is flowing; the grey dashed line south is the Celtic Interconnector to France, still being built.
+        Scroll or pinch to zoom, drag to move. Point at a farm for details; click or tap to keep them open.</p>
+    </section>
+
+    <aside class="side">
+      <section class="card flowCard">
+        <h2>Where the island's electricity is coming from</h2>
+        <div id="flow" class="flow"></div>
+        <p class="note" id="flowNote"></p>
+      </section>
+      <section class="card">
+        <h2>Weather warnings</h2>
+        <div id="warnings"></div>
+        <p class="note credit">Copyright Met Éireann. Source <a href="https://www.met.ie/">www.met.ie</a>, under the
+          <a href="https://www.met.ie/about-us/specialised-services/open-data">Met Éireann open data licence</a> (CC BY 4.0). Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.</p>
+        <p class="note credit"><a href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Met Office Weather Warnings</a>, © British Crown copyright <span class="year"></span>, Met Office.
+          Time delays between this website and the metoffice.gov.uk domain are possible. For the most up-to-date awareness information as published by the Met Office, please refer to <a href="https://www.metoffice.gov.uk/">https://www.metoffice.gov.uk/</a></p>
+      </section>
+      <section class="card">
+        <h2>If your power goes off</h2>
+        <ul class="help">
+          <li><b>Republic of Ireland:</b> ESB Networks, <a href="tel:1800372999">1800 372 999</a> (24 hours)</li>
+          <li><b>Northern Ireland:</b> NIE Networks, <a href="tel:03457643643">03457 643 643</a></li>
+          <li>Keep well away from fallen lines. If anyone is in danger call <b>999</b> or <b>112</b>.</li>
+        </ul>
+      </section>
+      <section class="card">
+        <h2>Not available yet</h2>
+        <ul class="gaps" id="gaps"></ul>
+      </section>
+    </aside>
+
+
+    <section class="card wide">
+      <h2>The last 24 hours</h2>
+      <p class="note">All-island demand and generation from EirGrid; where EirGrid has gaps, ENTSO-E's official figures fill in (marked, and an hour or two behind). Dashed is EirGrid's demand forecast.</p>
+      <div id="chartDemand" class="chart"></div>
+      <p class="vitals" id="vitals"></p>
+    </section>
+
+    <section class="card">
+      <h2>Undersea links to Britain</h2>
+      <p class="note">Above zero: Ireland importing from Britain. Below zero: exporting.</p>
+      <div id="chartLinks" class="chart small"></div>
+    </section>
+
+    <section class="card">
+      <h2>Customers without power (Northern Ireland)</h2>
+      <p class="note" id="histNote"></p>
+      <div id="chartHistory" class="chart small"></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Power cuts <span id="cutCount" class="muted"></span></h2>
+      <div class="tableWrap">
+        <table id="cuts">
+          <thead><tr><th>Area</th><th>Type</th><th class="num">Customers</th><th>Since</th><th>Expected back</th><th>Operator</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <h2>Where this comes from</h2>
+    <ul id="sources"></ul>
+    <p class="note">Grid data: EirGrid Smart Grid Dashboard (all-island, 15-minute intervals), with ENTSO-E as the official backup and source of the fuel mix. Interconnector flows: Elexon BMRS (GB side, 5-minute); contains BMRS data © Elexon Limited copyright and database right <span class="year"></span>.
+      Power cuts: NIE Networks PowerCheck. Warnings: Met Éireann and the Met Office. Current weather and the wind and sunshine at each farm: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0).
+      Map outline: Natural Earth. Wind farm, solar farm and power station locations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Supported by EirGrid Group Data.
+      This is a prototype using public feeds without formal agreements; figures can lag by 15 minutes or more.</p>
+    <div id="site-visitors"></div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+  <script src="/visitors.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,745 @@
+/* Ireland Grid Live: front end. Fetches /api/live every minute and draws everything.
+   The data comes from the same server locally (node server.js), and from the Cloudflare
+   Worker on the published site; ?api=http://localhost:8787 points at another one.
+   The map is our own SVG (outline from Natural Earth, farms from OpenStreetMap):
+   no tiles, no map library, so it loads instantly and looks the same on a video stream. */
+import { WIDTH, HEIGHT, project } from './projection.js';
+
+(() => {
+  'use strict';
+
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = (n, d = 0) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('en-IE', { maximumFractionDigits: d, minimumFractionDigits: d }));
+  const tz = 'Europe/Dublin';
+  const WORKER = 'https://ireland-grid-live.game-scores.workers.dev';
+  const API = (new URLSearchParams(location.search).get('api') ?? (location.hostname.endsWith('github.io') ? WORKER : '')).replace(/\/$/, '');
+  const timeOf = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-IE', { timeZone: tz, hour: '2-digit', minute: '2-digit' }) : '—');
+  const agoOf = (iso) => {
+    if (!iso) return 'never';
+    const m = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+  };
+  const P = (lat, lon) => project(lon, lat).map((v) => v.toFixed(1)).join(',');
+  const xy = (lat, lon) => project(lon, lat).map((v) => v.toFixed(1));
+
+  // ------------------------------------------------------------------ map (SVG)
+
+  const svg = $('#map');
+  const g = (id) => svg.querySelector(`#${id}`);
+  const tip = $('#mapTip');
+
+  // Approximate cable routes: converter station -> landfall -> landfall -> converter station.
+  const LINKS = {
+    EWIC: { name: 'East–West', to: 'Wales', path: [[53.52, -6.45], [53.53, -6.08], [53.42, -4.6], [53.33, -3.43], [53.22, -3.05]] },
+    Greenlink: { name: 'Greenlink', to: 'Wales', path: [[52.27, -6.98], [52.18, -6.83], [51.85, -5.9], [51.65, -5.06], [51.68, -4.99]] },
+    Moyle: { name: 'Moyle', to: 'Scotland', path: [[54.82, -5.73], [54.85, -5.68], [55.0, -5.2], [55.07, -4.98]] },
+  };
+  // Being built: Knockraha (Co. Cork) to Brittany. Runs off the bottom of the map.
+  const CELTIC = [[51.95, -8.3], [51.93, -7.84], [51.6, -7.6], [51.2, -7.2]];
+  // Offshore wind farms with consent or seabed rights, none built yet. Locations approximate.
+  const PLANNED_OFFSHORE = [
+    // project websites checked 13 Dec 2026; none found for Dublin Array or Arklow Bank phase 2
+    { name: 'Oriel', mw: 375, lat: 53.92, lon: -6.08, links: { website: 'https://www.orielwindfarm.ie/' } },
+    { name: 'North Irish Sea Array', mw: 500, lat: 53.66, lon: -5.97, links: { website: 'https://www.northirishseaarray.ie/' } },
+    { name: 'Dublin Array', mw: 824, lat: 53.22, lon: -5.9 },
+    { name: 'Codling Wind Park', mw: 1300, lat: 53.07, lon: -5.78, links: { website: 'https://codlingwindpark.ie/' } },
+    { name: 'Arklow Bank phase 2', mw: 800, lat: 52.66, lon: -5.9 },
+  ];
+
+  // Power stations: a round badge in the fuel's colour with a white pictogram, sized by capacity.
+  const PLANT_FUEL = {
+    gas: ['Gas', '#ef8a5a'], coal: ['Coal', '#8d7b6b'], oil: ['Oil', '#b56576'], peat: ['Peat', '#a0785a'],
+    biomass: ['Biomass', '#7cb342'], waste: ['Waste to energy', '#9575cd'], hydro: ['Hydro', '#29a3d6'],
+    pumped: ['Pumped storage', '#1e6fb8'], storage: ['Batteries', '#ab47bc'], nuclear: ['Nuclear', '#f06292'], other: ['Other', '#78909c'],
+  };
+  // pictograms in a 10-unit box around (0,0): [path, 'fill' | 'stroke']
+  const WAVE = (y) => `M-4,${y}q1,-1.3 2,0t2,0t2,0t2,0`;
+  const FACTORY = ['M-4,3.6V-0.6L-1.6,0.9V-0.6L0.8,0.9V-4H3V3.6Z', 'fill'];
+  const GLYPH = {
+    gas: [['M0,-4.3C1.6,-2.5 3.2,-0.8 3.2,1.3A3.2,3.2 0 0 1 -3.2,1.3C-3.2,-0.4 -2,-1.6 -1.3,-2.7C-1,-1.4 -0.4,-0.8 0.4,-0.6C0.9,-1.8 0.6,-3.1 0,-4.3Z', 'fill']],
+    oil: [['M0,-4.3C1.8,-1.8 3,-0.2 3,1.3A3,3 0 0 1 -3,1.3C-3,-0.2 -1.8,-1.8 0,-4.3Z', 'fill']],
+    coal: [FACTORY], peat: [FACTORY],
+    biomass: [['M-3.2,3.4C-3.7,-1.6 0,-3.9 3.9,-3.9C3.9,0.4 1.4,3.5 -3.2,3.4Z', 'fill'], ['M-3.2,3.4L1.2,-1', 'vein']],
+    waste: [['M-2.7,-2L-2.1,3.6H2.1L2.7,-2M-3.8,-2.3H3.8M-1.2,-3.8H1.2M-0.9,-0.4V2M0.9,-0.4V2', 'stroke']],
+    hydro: [[`${WAVE(-1.4)}${WAVE(1.8)}`, 'stroke']],
+    pumped: [['M0,-4.2V1.2M-1.9,-2.3L0,-4.2L1.9,-2.3', 'stroke'], [WAVE(3), 'stroke']],
+    storage: [['M-3.8,-2.3H2.8V2.3H-3.8ZM2.8,-0.9H3.9V0.9H2.8', 'stroke'], ['M-0.1,-1.8L-1.7,0.3H-0.4L-0.8,1.9L0.9,-0.4H-0.4Z', 'fill']],
+    nuclear: [['M0,0m-1.4,0a1.4,1.4 0 1 0 2.8,0a1.4,1.4 0 1 0 -2.8,0', 'fill']],
+    other: [['M0,0m-1.6,0a1.6,1.6 0 1 0 3.2,0a1.6,1.6 0 1 0 -3.2,0', 'stroke']],
+  };
+  const badgeR = (mw) => 3.4 + Math.sqrt(mw || 4) * 0.22;
+  function plantSVG(p, i) {
+    const R = badgeR(p.mw), k = (R / 6.6).toFixed(3);
+    const [, colour] = PLANT_FUEL[p.fuel] || PLANT_FUEL.other;
+    const glyph = (GLYPH[p.fuel] || GLYPH.other).map(([d, mode]) => `<path class="g-${mode}" d="${d}"/>`).join('');
+    return `<g class="plant f-${p.fuel}${p.status === 'closed' ? ' closed' : ''}" data-i="${i}" transform="translate(${xy(p.lat, p.lon).join(',')})">
+      <line class="leader" x1="0" y1="0" x2="0" y2="0"/>
+      <g class="off"><g class="sz"><circle class="badge" r="${R.toFixed(2)}" style="--c:${colour}"/><g class="glyph" transform="scale(${k})">${glyph}</g></g></g></g>`;
+  }
+
+  // Stations that overlap on screen are nudged apart (bigger ones move less), with a thin
+  // line back to where each really is. Runs on every zoom or pan; ~70 stations, cheap.
+  function spreadPlants() {
+    const items = hoverables.filter((h) => h.kind === 'plant');
+    if (!items.length) return;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+    const ppu = rect.width / view.w; // screen px per map unit
+    const s = parseFloat(svg.style.getPropertyValue('--s')) || 1;
+    const pts = items.map((h) => ({ h, x: (h.p[0] - view.x) * ppu, y: (h.p[1] - view.y) * ppu, ox: 0, oy: 0, r: badgeR(h.f.mw) * s * ppu + 1.5 }));
+    const vis = pts.filter((q) => q.x > -60 && q.y > -60 && q.x < rect.width + 60 && q.y < rect.height + 60);
+    for (let it = 0; it < 60; it++) {
+      let moved = false;
+      for (let i = 0; i < vis.length; i++) {
+        for (let j = i + 1; j < vis.length; j++) {
+          const a = vis[i], b = vis[j];
+          let dx = b.x + b.ox - a.x - a.ox, dy = b.y + b.oy - a.y - a.oy, d = Math.hypot(dx, dy);
+          const min = a.r + b.r;
+          if (d >= min) continue;
+          if (d < 0.01) { const ang = (i + j) * 2.39996; dx = Math.cos(ang); dy = Math.sin(ang); d = 1; }
+          const push = (min - d) * 0.6, ux = dx / d, uy = dy / d, wa = b.r / min, wb = a.r / min;
+          a.ox -= ux * push * wa; a.oy -= uy * push * wa;
+          b.ox += ux * push * wb; b.oy += uy * push * wb;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    for (const q of pts) {
+      const off = Math.hypot(q.ox, q.oy) > 2;
+      const dx = off ? q.ox / ppu : 0, dy = off ? q.oy / ppu : 0;
+      q.h.d = off ? [dx, dy] : null;
+      const el = q.h.el;
+      if (!el) continue;
+      el.querySelector('.off').setAttribute('transform', `translate(${dx.toFixed(3)},${dy.toFixed(3)})`);
+      const ln = el.querySelector('.leader');
+      ln.setAttribute('x2', dx.toFixed(3)); ln.setAttribute('y2', dy.toFixed(3));
+      el.classList.toggle('moved', off);
+      el.classList.toggle("tiny", q.r - 1.5 < 4.5); // too small for a pictogram: plain dot
+    }
+  }
+
+  // Turbine and panel icons, drawn around (0,0) = the farm's location.
+  const towerH = (mw) => 5 + Math.sqrt(mw || 3) * 0.85;
+  const BLADE = 'M0,0 L-0.9,-1.2 L0,-10 L0.9,-1.2 Z'; // one blade, 10 units long, scaled per farm
+  function turbineSVG(f, cls, tipText) {
+    const h = towerH(f.mw), r = h * 0.62, k = r / 10;
+    return `<g class="${cls}" transform="translate(${xy(f.lat, f.lon).join(',')})"${tipText ? ` data-tip="${esc(tipText)}"` : ''}>
+      <g class="sz"><line class="tower" x1="0" y1="0" x2="0" y2="${(-h).toFixed(1)}"/>
+      <g transform="translate(0,${(-h).toFixed(1)}) scale(${k.toFixed(3)})"><g class="rotor">
+        <path d="${BLADE}"/><path d="${BLADE}" transform="rotate(120)"/><path d="${BLADE}" transform="rotate(240)"/><circle r="1.4"/>
+      </g></g></g></g>`;
+  }
+  function panelSVG(f, tipText) {
+    const s = 2.4 + Math.sqrt(f.mw || 2) * 0.42;
+    return `<g class="solar" transform="translate(${xy(f.lat, f.lon).join(',')})">
+      <g class="sz"><g transform="skewX(-18)">
+        <rect class="panel" x="${(-s).toFixed(1)}" y="${(-s * 0.62).toFixed(1)}" width="${(2 * s).toFixed(1)}" height="${(1.24 * s).toFixed(1)}" rx="0.6"/>
+        <path class="cells" d="M${(-s / 3).toFixed(1)},${(-s * 0.62).toFixed(1)}v${(1.24 * s).toFixed(1)}M${(s / 3).toFixed(1)},${(-s * 0.62).toFixed(1)}v${(1.24 * s).toFixed(1)}M${(-s).toFixed(1)},0h${(2 * s).toFixed(1)}"/>
+      </g></g></g>`;
+  }
+  const farmTip = (f, kind) => `${f.name}${f.mw ? ` · ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : ''}${f.operator ? ` · ${f.operator}` : ''}${f.since ? ` · since ${f.since}` : ''}${f.offshore ? ' · offshore' : ''}`;
+
+  let farms = { wind: [], solar: [] };
+  let hoverables = [];
+  // detailed coastline: fetched the first time the map is zoomed in past FINE_AT, then swapped in
+  const FINE_AT = 3;
+  let hasFineCoast = false, fineState = 'none'; // none | loading | ready
+  function updateCoast(z) {
+    if (!hasFineCoast) return;
+    if (z >= FINE_AT && fineState === 'none') {
+      fineState = 'loading';
+      fetch('map-fine.json').then((r) => r.json()).then((fine) => {
+        const border = g('land').querySelector('.border');
+        border.insertAdjacentHTML('beforebegin', fine.island.map((d) => `<path class="roi coastFine" d="${d}"/>`).join(''));
+        fineState = 'ready';
+        updateCoast(WIDTH / view.w);
+      }).catch(() => { fineState = 'none'; });
+    }
+    svg.classList.toggle('fineCoast', fineState === 'ready' && z >= FINE_AT);
+  }
+  const CELL_OF = (cell, f) => `${(Math.round(f.lat / cell) * cell).toFixed(2)},${(Math.round(f.lon / cell) * cell).toFixed(2)}`;
+
+  async function drawBase() {
+    const [shapes, wf, sf, pl] = await Promise.all(['map.json', 'wind-farms.json', 'solar-farms.json', 'plants.json']
+      .map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
+    farms = { wind: wf.farms, solar: sf.farms };
+    const plants = pl?.plants || [];
+    // biggest drawn last so it sits on top; data-i is the index in plants
+    g('plants').innerHTML = plants.map((p, i) => [p, i]).reverse().map(([p, i]) => plantSVG(p, i)).join('');
+    g('land').innerHTML =
+      shapes.gb.map((d) => `<path class="gb" d="${d}"/>`).join('') +
+      (shapes.island // OpenStreetMap coastline (tools/build-coast.mjs)
+        ? shapes.island.map((d) => `<path class="roi coastLight" d="${d}"/>`).join('') + `<path class="border" d="${shapes.border || ''}"/>`
+        : shapes.ireland.map((d) => `<path class="roi" d="${d}"/>`).join('') + shapes.ni.map((d) => `<path class="ni" d="${d}"/>`).join(''));
+    hasFineCoast = !!shapes.island;
+    const [cx, cy] = xy(51.5, -7.45);
+    g('celtic').innerHTML = `<polyline class="celtic" points="${CELTIC.map((p) => P(...p)).join(' ')}"
+      data-tip="Celtic Interconnector (to France): being built, not carrying power yet"/>
+      <text class="mapText celticText" x="${cx}" y="${cy}">Celtic · to France · being built</text>`;
+    g('planned').innerHTML = PLANNED_OFFSHORE.map((f) => turbineSVG(f, 'turbine planned')).join('');
+    // smallest first so big farms sit on top
+    g('solar').innerHTML = [...sf.farms].reverse().map((f) => panelSVG(f)).join('');
+    g('farms').innerHTML = [...wf.farms].reverse().map((f, i) => turbineSVG(f, `turbine${f.offshore ? ' offshore' : ''}`)
+      .replace('<g class="turbine', `<g data-i="${wf.farms.length - 1 - i}" class="turbine`)).join('');
+    // everything the hover finder can snap to, with its map position
+    hoverables = [
+      ...wf.farms.map((f) => ({ kind: 'wind', f, p: project(f.lon, f.lat) })),
+      ...sf.farms.map((f) => ({ kind: 'solar', f, p: project(f.lon, f.lat) })),
+      ...PLANNED_OFFSHORE.map((f) => ({ kind: 'planned', f, p: project(f.lon, f.lat) })),
+      ...plants.map((f, i) => ({ kind: 'plant', f, p: project(f.lon, f.lat), el: g('plants').querySelector(`[data-i="${i}"]`) })),
+    ];
+    spreadPlants();
+    if (plants.length) $('#plantNote').textContent = `${plants.length} power stations, ${fmt(plants.reduce((a, p) => a + p.mw, 0) / 1000, 1)} GW`;
+    const tw = wf.farms.reduce((a, f) => a + (f.mw || 0), 0), ts = sf.farms.reduce((a, f) => a + (f.mw || 0), 0);
+    $('#farmNote').textContent = `${wf.farms.length} wind farms (${fmt(tw / 1000, 1)} GW) and ${sf.farms.length} solar farms (${fmt(ts / 1000, 1)} GW)`;
+  }
+
+  // What the hover card shows for each farm; refreshed with the weather.
+  const farmLive = new Map(); // farm object -> {pct, mwNow, line}
+
+  // Spin each turbine by its estimated output, light each panel by the sunshine.
+  function updateFarms(fw) {
+    if (!fw || !farms.wind.length) return;
+    svg.querySelectorAll('#farms .turbine').forEach((el) => {
+      const f = farms.wind[+el.dataset.i];
+      const c = fw.cells[CELL_OF(fw.cell, f)];
+      const cf = c?.wf ?? 0;
+      const rotor = el.querySelector('.rotor');
+      // full output: a turn every 0.7 s; barely turning: every 6 s; below cut-in or storm shutdown: stopped
+      rotor.style.animationDuration = `${(0.7 + (1 - cf) * 5.3).toFixed(2)}s`;
+      rotor.style.animationPlayState = cf > 0 ? 'running' : 'paused';
+      el.style.setProperty('--cf', cf.toFixed(2));
+      farmLive.set(f, c ? { pct: cf, mwNow: f.mw ? cf * f.mw : null,
+        line: c.ws > 25 ? `Wind ${fmt(c.ws, 1)} m/s at hub height: storm shutdown` : c.ws < 3 ? `Wind ${fmt(c.ws, 1)} m/s at hub height: too light to turn`
+          : `Wind ${fmt(c.ws, 1)} m/s at hub height` } : null);
+    });
+    svg.querySelectorAll('#solar .solar').forEach((el, i) => {
+      const f = farms.solar[farms.solar.length - 1 - i];
+      const c = fw.cells[CELL_OF(fw.cell, f)];
+      const sf = c?.sf ?? 0;
+      el.style.setProperty('--sf', sf.toFixed(2));
+      el.classList.toggle('night', !c?.day);
+      farmLive.set(f, c ? { pct: sf, mwNow: f.mw ? sf * f.mw : null, line: c.day ? `Sunshine ${fmt(c.rad)} W/m²` : 'Night: no output' } : null);
+    });
+  }
+
+  function drawLinks(links) {
+    g('links').innerHTML = Object.entries(LINKS).map(([key, def]) => {
+      const mw = links[key]?.mw;
+      const known = mw != null && !links[key]?.stale;
+      const importing = known && mw > 0; // positive = into Ireland
+      const idle = !known || Math.abs(mw) < 5;
+      const pts = (importing ? [...def.path].reverse() : def.path).map((p) => P(...p)).join(' ');
+      const w = idle ? 1.5 : 1.5 + Math.min(4, Math.abs(mw) / 150);
+      const [lx, ly] = project(def.path[2][1], def.path[2][0]);
+      const label = !known ? 'no reading' : idle ? 'idle' : `${fmt(Math.abs(mw))} MW ${importing ? 'in' : 'out'}`;
+      return `<polyline class="link${idle ? ' idle' : ''}" points="${pts}" style="stroke-width:${w}"
+          data-tip="${esc(def.name)} (to ${def.to}): ${esc(label)}"/>
+        <text class="mapText linkText" x="${lx.toFixed(1)}" y="${(ly - 7).toFixed(1)}" text-anchor="middle">${esc(def.name)} · ${esc(label)}</text>`;
+    }).join('');
+  }
+
+  function drawOutages(list) {
+    g('outages').innerHTML = list.filter((o) => o.lat != null).map((o) => {
+      const r = Math.min(18, 3 + Math.sqrt(Math.max(1, o.customers)) * 0.6);
+      return `<g transform="translate(${xy(o.lat, o.lon).join(',')})"><circle class="sz cut ${o.planned ? 'planned' : 'fault'}" r="${r.toFixed(1)}"
+        data-tip="${esc(o.area)} · ${o.planned ? 'planned work' : 'fault'} · ${fmt(o.customers)} customers · since ${esc(o.since || '—')} · back ${esc(o.back || 'not given')}"/></g>`;
+    }).join('');
+  }
+
+  function drawWeather(w) {
+    g('weather').innerHTML = !w ? '' : w.points.map((p) => {
+      const to = (p.dir + 180) % 360; // the way the wind is blowing
+      return `<g transform="translate(${xy(p.lat, p.lon).join(',')})"><g class="sz" data-tip="${esc(p.name)}: wind ${fmt(p.wind)} km/h, gusts ${fmt(p.gust)} · ${fmt(p.temp, 1)}°C · cloud ${fmt(p.cloud)}%">
+        <path class="windArrow" d="M0,-7 L4,2 L0,0 L-4,2 Z" transform="rotate(${to})"/>
+        <text class="windText" y="13" text-anchor="middle">${fmt(p.wind)}</text></g></g>`;
+    }).join('');
+  }
+
+  // layer toggles
+  document.querySelectorAll('[data-layer]').forEach((cb) => cb.addEventListener('change', () => {
+    cb.dataset.layer.split(',').forEach((id) => g(id).classList.toggle('hidden', !cb.checked));
+  }));
+
+  // ---- zoom and pan: wheel or pinch to zoom, drag to pan, buttons, double-click
+  const HOME = { x: 0, y: 0, w: WIDTH, h: HEIGHT };
+  let view = { ...HOME };
+  const MAXZ = 160; // deep enough to pull apart stations a couple of hundred metres apart (Poolbeg)
+  let applyView = function () {
+    svg.setAttribute('viewBox', `${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${view.h.toFixed(2)}`);
+    const z = WIDTH / view.w;
+    // icons grow a little as you zoom in, but much less than the map does
+    // icons grow a little up to 8x, then stay the same size on screen while the map keeps zooming
+    svg.style.setProperty('--s', (Math.pow(Math.min(z, 8), 0.35) / z).toFixed(5));
+    svg.classList.toggle('zoomed', z > 1.01);
+    updateCoast(z);
+    spreadPlants();
+  };
+  function zoomAt(factor, cx, cy) { // cx,cy in map units
+    const z = WIDTH / view.w;
+    const nz = Math.max(1, Math.min(MAXZ, z * factor));
+    const nw = WIDTH / nz, nh = HEIGHT / nz;
+    view = clampView({ x: cx - ((cx - view.x) * nw) / view.w, y: cy - ((cy - view.y) * nh) / view.h, w: nw, h: nh });
+    applyView();
+  }
+  function clampView(v) {
+    v.x = Math.max(-v.w * 0.25, Math.min(WIDTH - v.w * 0.75, v.x));
+    v.y = Math.max(-v.h * 0.25, Math.min(HEIGHT - v.h * 0.75, v.y));
+    return v;
+  }
+  const toMap = (clientX, clientY) => {
+    const r = svg.getBoundingClientRect();
+    return [view.x + ((clientX - r.left) / r.width) * view.w, view.y + ((clientY - r.top) / r.height) * view.h];
+  };
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    zoomAt(Math.exp(-e.deltaY * 0.0015), ...toMap(e.clientX, e.clientY));
+  }, { passive: false });
+  svg.addEventListener('dblclick', (e) => zoomAt(2, ...toMap(e.clientX, e.clientY)));
+  const pointers = new Map();
+  let pinchStart = null;
+  svg.addEventListener('pointerdown', (e) => {
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    svg.setPointerCapture(e.pointerId);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchStart = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: WIDTH / view.w };
+    }
+  });
+  svg.addEventListener('pointermove', (e) => {
+    const prev = pointers.get(e.pointerId);
+    if (prev) {
+      pointers.set(e.pointerId, [e.clientX, e.clientY]);
+      const r = svg.getBoundingClientRect();
+      if (pointers.size === 1) {
+        view.x -= ((e.clientX - prev[0]) / r.width) * view.w;
+        view.y -= ((e.clientY - prev[1]) / r.height) * view.h;
+        clampView(view); applyView();
+        svg.classList.add('dragging');
+      } else if (pointers.size === 2 && pinchStart) {
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const target = pinchStart.z * (d / pinchStart.d);
+        zoomAt(target / (WIDTH / view.w), ...toMap((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+      }
+      tip.hidden = true;
+      return;
+    }
+    showTip(e);
+  });
+  const endPointer = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinchStart = null; if (!pointers.size) svg.classList.remove('dragging'); };
+  svg.addEventListener('pointerup', endPointer);
+  svg.addEventListener('pointercancel', endPointer);
+  $('#zoomIn').addEventListener('click', () => zoomAt(1.6, view.x + view.w / 2, view.y + view.h / 2));
+  $('#zoomOut').addEventListener('click', () => zoomAt(1 / 1.6, view.x + view.w / 2, view.y + view.h / 2));
+  $('#zoomHome').addEventListener('click', () => { view = { ...HOME }; applyView(); });
+  svg.addEventListener('keydown', (e) => {
+    const step = view.w * 0.1;
+    const k = { '+': () => zoomAt(1.4, view.x + view.w / 2, view.y + view.h / 2), '=': () => zoomAt(1.4, view.x + view.w / 2, view.y + view.h / 2),
+      '-': () => zoomAt(1 / 1.4, view.x + view.w / 2, view.y + view.h / 2), '0': () => { view = { ...HOME }; applyView(); },
+      ArrowLeft: () => { view.x -= step; }, ArrowRight: () => { view.x += step; }, ArrowUp: () => { view.y -= step; }, ArrowDown: () => { view.y += step; } }[e.key];
+    if (k) { e.preventDefault(); k(); clampView(view); applyView(); }
+  });
+  applyView();
+
+  // ---- hover: snap to the nearest farm within reach, show a card anchored to it.
+  // Tap or click keeps it open (phones, or to read it while the turbines spin).
+  const SNAP_PX = 22;
+  let pinned = null, current = null;
+  const layerOn = (kind) => !g({ solar: 'solar', planned: 'planned', plant: 'plants' }[kind] || 'farms').classList.contains('hidden');
+  const posOf = (h) => (h.d ? [h.p[0] + h.d[0], h.p[1] + h.d[1]] : h.p); // drawn position, after any nudge
+  function nearest(clientX, clientY) {
+    const r = svg.getBoundingClientRect();
+    const sx = r.width / view.w, sy = r.height / view.h;
+    let best = null, bestD = SNAP_PX;
+    for (const h of hoverables) {
+      if (!layerOn(h.kind)) continue;
+      const [px, py] = posOf(h);
+      const dx = r.left + (px - view.x) * sx - clientX, dy = r.top + (py - view.y) * sy - clientY;
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    return best;
+  }
+  // "Wikipedia · Website · About ESB Group · OpenStreetMap"; clickable once the card is pinned
+  function linksHTML(f, isPinned) {
+    const l = f.links;
+    if (!l) return '';
+    const lang = l.wiki && /^https:\/\/([a-z-]+)\.wikipedia/.exec(l.wiki)?.[1];
+    const a = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(text)}</a>`;
+    const items = [
+      l.wiki && a(l.wiki, lang && lang !== 'en' ? `Wikipedia (${lang})` : 'Wikipedia'),
+      l.website && a(l.website, f.links?.osm ? 'Website' : 'Project website'),
+      l.operator && a(l.operator, `About ${decodeURIComponent(l.operator.split('/wiki/')[1] || 'the operator').replace(/_/g, ' ').replace(/ \(.*\)$/, '')}`),
+      l.osm && a(l.osm, 'OpenStreetMap'),
+    ].filter(Boolean);
+    return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>${isPinned ? '' : '<div class="cardHint">Click to keep this open and use the links</div>'}`;
+  }
+  function cardHTML(h, isPinned = false) {
+    const f = h.f;
+    if (h.kind === 'planned') {
+      return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">Offshore wind · about ${fmt(f.mw)} MW</div>
+        <div class="cardLine">Planned, not built yet. Location approximate.</div>${linksHTML(f, isPinned)}`;
+    }
+    if (h.kind === 'plant') {
+      const [fuel, colour] = PLANT_FUEL[f.fuel] || PLANT_FUEL.other;
+      const meta = [`<span class="cardFuel" style="background:${colour}"></span>${esc(fuel)}`, `${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW`, f.operator && esc(f.operator), f.since && `since ${esc(String(f.since).slice(0, 4))}`]
+        .filter(Boolean).join(' · ');
+      const what = f.note || { storage: 'Charges when power is plentiful, discharges to balance the grid.', pumped: 'Pumps water uphill when power is cheap and generates at peaks.' }[f.fuel];
+      return `<div class="cardTitle">${esc(f.name)}${f.status === 'closed' ? ' <span class="cardTag">closed</span>' : ''}</div><div class="cardMeta">${meta}</div>
+        ${what ? `<div class="cardLine">${esc(what)}</div>` : ''}
+        ${f.status === 'closed' ? '' : '<div class="cardNote">Live output for each station isn\'t public in real time yet.</div>'}${linksHTML(f, isPinned)}`;
+    }
+    const live = farmLive.get(f);
+    const kind = h.kind === 'solar' ? 'Solar farm' : f.offshore ? 'Offshore wind farm' : 'Wind farm';
+    const meta = [kind, f.mw ? `${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : null, f.operator, f.since ? `since ${String(f.since).slice(0, 4)}` : null].filter(Boolean).map(esc).join(' · ');
+    const bar = live ? `<div class="cardBar"><span style="width:${Math.round(live.pct * 100)}%;background:${h.kind === 'solar' ? '#ffd54f' : '#3ef0a5'}"></span></div>
+      <div class="cardLine"><b>${live.mwNow != null ? `≈ ${fmt(live.mwNow, live.mwNow < 10 ? 1 : 0)} MW` : ''}</b> ${f.mw ? `of ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : ''} (${Math.round(live.pct * 100)}%) · ${esc(live.line)}</div>
+      <div class="cardNote">Estimated from the local weather, not measured.</div>` : '';
+    return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">${meta}</div>${bar}${linksHTML(f, isPinned)}`;
+  }
+  function placeCard(h) {
+    const wrap = svg.parentElement.getBoundingClientRect(), r = svg.getBoundingClientRect();
+    const [px, py] = posOf(h);
+    const x = r.left - wrap.left + (px - view.x) * (r.width / view.w);
+    const y = r.top - wrap.top + (py - view.y) * (r.height / view.h);
+    // farm scrolled out of view: hide the card (a pinned one comes back when it's visible again)
+    const off = x < r.left - wrap.left || x > r.right - wrap.left || y < r.top - wrap.top || y > r.bottom - wrap.top;
+    tip.hidden = off; hl.style.display = off ? 'none' : '';
+    if (off) return;
+    const w = tip.offsetWidth, ht = tip.offsetHeight;
+    // to the right of the farm, flipping left or below when it would leave the map
+    let left = x + 16, top = y - ht / 2;
+    if (left + w > wrap.width - 6) left = x - 16 - w;
+    top = Math.max(6, Math.min(wrap.height - ht - 6, top));
+    tip.style.left = `${Math.max(6, left)}px`;
+    tip.style.top = `${top}px`;
+    hl.setAttribute('transform', `translate(${px.toFixed(2)},${py.toFixed(2)})`);
+    hl.style.display = '';
+  }
+  // highlight ring: positioned group, scaled circle inside (a CSS scale would override the position)
+  const NS = 'http://www.w3.org/2000/svg';
+  const hl = document.createElementNS(NS, 'g');
+  const ring = document.createElementNS(NS, 'circle');
+  ring.setAttribute('class', 'hoverRing sz'); ring.setAttribute('r', '9');
+  hl.appendChild(ring); hl.style.display = 'none';
+  svg.appendChild(hl);
+  function show(h) {
+    current = h;
+    tip.classList.toggle('pinned', h === pinned);
+    tip.innerHTML = cardHTML(h, h === pinned) + (h === pinned ? '<button class="cardClose" type="button" aria-label="Close">×</button>' : '');
+    placeCard(h);
+  }
+  function hide() { current = null; tip.hidden = true; hl.style.display = 'none'; }
+  function showTip(e) {
+    if (pinned) return;
+    const h = nearest(e.clientX, e.clientY);
+    if (h) { if (h !== current) show(h); return; }
+    // not near a farm: fall back to plain labels on links and power cuts
+    const el = e.target.closest('[data-tip]');
+    if (!el) { hide(); return; }
+    current = null; hl.style.display = 'none';
+    const box = svg.parentElement.getBoundingClientRect();
+    tip.classList.remove('pinned');
+    tip.innerHTML = `<div class="cardLine">${esc(el.dataset.tip)}</div>`;
+    tip.hidden = false;
+    tip.style.left = `${Math.min(e.clientX - box.left + 14, box.width - tip.offsetWidth - 6)}px`;
+    tip.style.top = `${e.clientY - box.top + 14}px`;
+  }
+  let downAt = null;
+  svg.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+  svg.addEventListener('click', (e) => {
+    if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return; // was a drag
+    const h = nearest(e.clientX, e.clientY);
+    if (h) { pinned = h; show(h); } else if (pinned) { pinned = null; hide(); }
+  });
+  tip.addEventListener('click', (e) => { if (e.target.closest('.cardClose')) { pinned = null; hide(); } });
+  svg.addEventListener('pointerleave', () => { if (!pinned) hide(); });
+  // keep a pinned card attached while zooming or dragging
+  const _apply = applyView;
+  applyView = function () { _apply(); if (pinned) placeCard(pinned); else if (current) hide(); };
+
+  document.querySelectorAll('.year').forEach((el) => { el.textContent = new Date().getFullYear(); });
+  const baseReady = drawBase().catch((e) => console.warn('map', e));
+
+  // ------------------------------------------------------------------ charts (tiny SVG line charts)
+
+  function lineChart(el, series, opts = {}) {
+    const W = el.clientWidth || 600, H = el.classList.contains('small') ? 200 : 260, P = { l: 56, r: 10, t: 10, b: 24 };
+    const pts = series.flatMap((s) => s.points.filter((p) => p[1] != null));
+    if (!pts.length) { el.innerHTML = `<div class="empty">${esc(opts.empty || 'No data yet')}</div>`; return; }
+    const now = Date.now();
+    const x0 = opts.x0 ?? now - 24 * 3600000;
+    const x1 = Math.max(now, opts.x1 ?? Math.min(now + 12 * 3600000, Math.max(...pts.map((p) => Date.parse(p[0])))));
+    let y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
+    if (opts.zero) { y0 = Math.min(0, y0); y1 = Math.max(0, y1); }
+    const minSpan = opts.minSpan ?? 10;
+    if (y1 - y0 < minSpan) { const mid = (y0 + y1) / 2; y0 = mid - minSpan / 2; y1 = mid + minSpan / 2; if (opts.floor0 && y0 < 0) { y1 -= y0; y0 = 0; } }
+    const pad = (y1 - y0) * 0.08; y0 -= opts.zero && y0 === 0 ? 0 : pad; y1 += pad;
+    if (y0 < 0 && pts.every((p) => p[1] >= 0)) y0 = 0; // don't dip below zero for all-positive data
+    const X = (t) => P.l + ((Date.parse(t) - x0) / (x1 - x0)) * (W - P.l - P.r);
+    const Y = (v) => H - P.b - ((v - y0) / (y1 - y0)) * (H - P.t - P.b);
+    const ticks = 4, grid = [];
+    for (let i = 0; i <= ticks; i++) {
+      const v = y0 + ((y1 - y0) * i) / ticks;
+      grid.push(`<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${P.l - 6}" y="${Y(v) + 4}" text-anchor="end">${esc(opts.yfmt ? opts.yfmt(v) : fmt(v))}</text>`);
+    }
+    const xt = [];
+    const step = 6 * 3600000;
+    for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) {
+      const iso = new Date(t).toISOString();
+      xt.push(`<text x="${X(iso)}" y="${H - 6}" text-anchor="middle">${timeOf(iso)}</text>`);
+    }
+    const nowX = X(new Date(now).toISOString());
+    const paths = series.map((s) => {
+      let d = '', pen = false;
+      for (const [t, v] of s.points) {
+        const tt = Date.parse(t);
+        if (v == null || tt < x0 || tt > x1) { pen = false; continue; }
+        d += `${pen ? 'L' : 'M'}${X(t).toFixed(1)},${Y(v).toFixed(1)}`; pen = true;
+      }
+      const live = s.points.filter(([t, v]) => v != null && Date.parse(t) >= x0 && Date.parse(t) <= x1);
+      const dots = live.length < 4 ? live.map(([t, v]) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="3.5" fill="${s.color}"/>`).join('') : '';
+      return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2}" ${s.dashed ? 'stroke-dasharray="5 4"' : ''} stroke-linejoin="round"/>${dots}`;
+    }).join('');
+    const zero = opts.zero && y0 < 0 ? `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#93a4b5" stroke-width="1"/>` : '';
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="${esc(opts.label || 'chart')}">
+      <g class="grid axis">${grid.join('')}</g><g class="axis">${xt.join('')}</g>${zero}
+      <line x1="${nowX}" x2="${nowX}" y1="${P.t}" y2="${H - P.b}" stroke="#93a4b5" stroke-dasharray="2 3"/>
+      ${paths}</svg>
+      <div class="legend">${series.filter((s) => s.points.some((p) => p[1] != null)).map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
+  }
+
+  // ------------------------------------------------------------------ render
+
+  const GW = (mw) => (mw == null ? null : mw / 1000);
+  const srcNote = (x) => `${x.src}, ${timeOf(x.t)}`;
+
+  // Colours and names for every band in the flow diagram.
+  const FUEL_STYLE = {
+    wind: ['Wind', '#2bb673'], solar: ['Solar', '#ffd54f'], gas: ['Gas', '#ef8a5a'], gasOther: ['Gas and other', '#c98a6b'],
+    coal: ['Coal', '#8d7b6b'], oil: ['Oil', '#b56576'], peat: ['Peat', '#a0785a'], biomass: ['Biomass and waste', '#9ccc65'],
+    hydro: ['Hydro', '#4fc3f7'], storage: ['Batteries', '#ba68c8'], nuclear: ['Nuclear', '#f06292'], other: ['Other', '#90a4ae'],
+  };
+  const IMPORT_COLOUR = '#a78bfa', USED_COLOUR = '#7f93a6', EXPORT_COLOUR = '#c4b5fd';
+  function bandStyle(n) {
+    if (n.id.startsWith('imp:')) return { label: 'From Britain', colour: IMPORT_COLOUR };
+    if (n.id.startsWith('exp:')) return { label: 'To Britain', colour: EXPORT_COLOUR };
+    if (n.id === 'used') return { label: 'Used on the island', colour: USED_COLOUR };
+    const [label, colour] = FUEL_STYLE[n.id] || [n.id, FUEL_STYLE.other[1]];
+    return { label, colour };
+  }
+
+  // ---- the flow diagram (a Sankey): sources -> the island -> where it goes
+  function drawFlow(flow) {
+    const el = $('#flow');
+    if (!flow) {
+      el.innerHTML = '<div class="empty">Waiting for demand figures from EirGrid or ENTSO-E…</div>';
+      $('#flowNote').textContent = '';
+      return;
+    }
+    const W = Math.max(300, el.clientWidth || 360);
+    const NODE = 8, GAP = 6, MIN = 2;
+    // label columns sized to the longest label (about 6.4 px per character at 12 px)
+    const narrow = W < 420;
+    const textW = (str) => str.length * 6.4 + 10;
+    const lblOf = (n) => `${n.est ? '≈ ' : ''}${bandStyle(n).label} ${Math.round((n.mw / flow.total) * 100)}%`;
+    const rLblOf = (n) => (narrow && n.id === 'used' ? 'Used here' : bandStyle(n).label);
+    const LBL = Math.min(W * 0.42, Math.max(...flow.sources.map((n) => textW(lblOf(n)))));
+    const RLBL = Math.min(W * 0.32, Math.max(...flow.uses.map((n) => Math.max(textW(rLblOf(n)), textW('0.0 GW · 100%')))));
+    const H = Math.max(240, 40 + flow.sources.length * 28);
+    const top = 30, usable = H - top - 8;
+    const k = (usable - GAP * Math.max(0, flow.sources.length - 1)) / flow.total; // px per MW
+    const xL = LBL, xM = W / 2 - NODE / 2, xR = W - RLBL - NODE;
+    const midH = flow.total * k, midY = top + (usable - midH) / 2;
+
+    let y = top;
+    const L = flow.sources.map((n) => { const h = Math.max(MIN, n.mw * k); const o = { ...n, y, h, ...bandStyle(n) }; y += h + GAP; return o; });
+    const rGapTotal = GAP * Math.max(0, flow.uses.length - 1);
+    let ry = top + (usable - (flow.total * k + rGapTotal)) / 2;
+    const R = flow.uses.map((n) => { const h = Math.max(MIN, n.mw * k); const o = { ...n, y: ry, h, ...bandStyle(n) }; ry += h + GAP; return o; });
+
+    const ribbon = (x0, y0, h0, x1, y1, h1) => {
+      const c = (x0 + x1) / 2;
+      return `M${x0},${y0} C${c},${y0} ${c},${y1} ${x1},${y1} L${x1},${y1 + h1} C${c},${y1 + h1} ${c},${y0 + h0} ${x0},${y0 + h0} Z`;
+    };
+    const pct = (mw) => Math.round((mw / flow.total) * 100);
+    const tipOf = (n) => `${n.label}: ${n.est ? '≈ ' : ''}${fmt(n.mw)} MW (${pct(n.mw)}%)${n.detail ? ` over ${n.detail}` : ''}${n.src === 'estimate' ? ', estimated from the weather at each farm' : n.src === 'rest' ? ", what's left of demand after wind, solar and imports" : ''}`;
+
+    let mY = midY, parts = '';
+    for (const n of L) {
+      const h = n.mw * k;
+      parts += `<path class="ribbon" d="${ribbon(xL + NODE, n.y, n.h, xM, mY, h)}" fill="${n.colour}"><title>${esc(tipOf(n))}</title></path>`;
+      mY += h;
+    }
+    let oY = midY;
+    for (const n of R) {
+      const h = n.mw * k;
+      parts += `<path class="ribbon" d="${ribbon(xM + NODE, oY, h, xR, n.y, n.h)}" fill="${n.colour}"><title>${esc(tipOf(n))}</title></path>`;
+      oY += h;
+    }
+    // labels, nudged apart so small bands don't overlap
+    const spread = (nodes, gap) => {
+      const ys = nodes.map((n) => n.y + n.h / 2);
+      for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + gap);
+      return ys;
+    };
+    const ly = spread(L, 15), ry2 = spread(R, 30);
+    const nodes = L.map((n, i) => `<rect x="${xL}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${n.colour}"/>
+        <text class="flowLbl" x="${xL - 6}" y="${ly[i] + 4}" text-anchor="end">${n.est ? '≈ ' : ''}${esc(n.label)} <tspan class="flowPct">${pct(n.mw)}%</tspan></text>`).join('') +
+      R.map((n, i) => `<rect x="${xR}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${n.colour}"/>
+        <text class="flowLbl" x="${xR + NODE + 6}" y="${ry2[i] - 3}">${esc(rLblOf(n))}<tspan class="flowPct" x="${xR + NODE + 6}" dy="15">${fmt(n.mw / 1000, 1)} GW · ${pct(n.mw)}%</tspan></text>`).join('') +
+      `<rect x="${xM}" y="${midY}" width="${NODE}" height="${midH}" rx="2" fill="#e8eef4"/>
+       <text class="flowHead" x="${W / 2}" y="${top - 12}" text-anchor="middle">Island of Ireland · ${fmt(flow.total / 1000, 1)} GW</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="Where the island's electricity comes from and where it goes">${parts}${nodes}</svg>`;
+
+    const est = flow.sources.some((n) => n.est);
+    const imp = flow.importMW, exp = flow.exportMW;
+    $('#flowNote').textContent = [
+      `${fmt((flow.total - imp) / 1000, 1)} GW made on the island${imp ? `, ${fmt(imp / 1000, 1)} GW imported` : ''}${exp ? `, ${fmt(exp / 1000, 1)} GW exported` : ''} over the links to Britain.`,
+      flow.basis.startsWith('ENTSO-E') ? `Mix from ENTSO-E as of ${timeOf(flow.at)}; links from Elexon, live.`
+        : est ? 'Bands marked ≈ are estimates: wind and solar from the weather at each farm, and "Gas and other" is the rest of demand. ENTSO-E\'s fuel mix replaces them once it\'s switched on.' : '',
+    ].filter(Boolean).join(' ');
+  }
+
+  // ---- the slim header: four numbers
+  function stat(label, value, unit, sub, cls = '') {
+    return `<div class="stat ${cls}"><div class="statK">${esc(label)}</div><div class="statV">${value}<small>${esc(unit)}</small></div>${sub ? `<div class="statS">${sub}</div>` : ''}</div>`;
+  }
+
+  // ---- grid vitals that used to be tiles, now under the 24-hour chart
+  function vitals(lt) {
+    const v = [];
+    if (lt.frequency) v.push(`Frequency <b>${fmt(lt.frequency.v, 3)} Hz</b>`);
+    if (lt.price) v.push(`Imbalance price <b>€${fmt(lt.price.v)}/MWh</b> <span class="muted">(half-hour to ${timeOf(lt.price.t)})</span>`);
+    if (lt.co2Intensity) v.push(`Carbon <b>${fmt(lt.co2Intensity.v)} g/kWh</b>`);
+    else if (lt.co2Emissions) v.push(`CO₂ <b>${fmt(lt.co2Emissions.v)} t/h</b> <span class="muted">(${timeOf(lt.co2Emissions.t)})</span>`);
+    if (lt.snsp) v.push(`Non-synchronous share <b>${fmt(lt.snsp.v)}%</b>`);
+    $('#vitals').innerHTML = v.join('<span class="sep">·</span>');
+  }
+
+  function render(L_, history) {
+    // Readings older than an hour are not "now": treat them as missing.
+    const lt = Object.fromEntries(Object.entries(L_.latest).map(([k, v]) => [k, v && !v.stale ? v : null]));
+    if (L_.links.net?.stale) L_.links.net = null;
+    $('#updated').textContent = `updated ${timeOf(L_.now)} · refreshes every minute`;
+
+    const demand = lt.demand?.v, wind = lt.wind?.v, net = L_.links.net?.mw;
+    const ni = L_.outages.NIE, esb = L_.outages.ESB;
+    const windShare = wind != null && demand ? Math.round((wind / demand) * 100) : null;
+
+    // Summary sentence
+    const bits = [];
+    if (demand != null) bits.push(`The island is using <b>${fmt(GW(demand), 1)} GW</b>`);
+    if (windShare != null) bits.push(`wind is covering <b>${windShare}%</b> of it`);
+    if (net != null) bits.push(Math.abs(net) < 20 ? 'the links to Britain are roughly balanced' : `<b>${fmt(Math.abs(net))} MW</b> is ${net > 0 ? 'coming in from' : 'going out to'} Britain`);
+    let sum = bits.length ? bits.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' : '';
+    sum += ni ? `In Northern Ireland, <b>${fmt(ni.off)} customers</b> are without power in ${fmt(ni.cuts)} unplanned ${ni.cuts === 1 ? 'cut' : 'cuts'}.` : '';
+    if (!esb) sum += ' Republic of Ireland power cuts aren\'t shown yet.';
+    $('#summary').innerHTML = sum;
+
+    // Header strip
+    const flow = L_.flow;
+    const windBand = flow?.sources.find((n) => n.id === 'wind');
+    const windPct = windBand ? Math.round((windBand.mw / flow.total) * 100) : null;
+    $('#tiles').innerHTML = [
+      stat('Using now', demand != null ? fmt(GW(demand), 1) : '—', 'GW', lt.demand?.src === 'ENTSO-E' ? srcNote(lt.demand) : ''),
+      stat('From wind', windPct != null ? `${windBand.est ? '≈ ' : ''}${windPct}` : '—', '%', windBand ? `${windBand.est ? '≈ ' : ''}${fmt(GW(windBand.mw), 1)} GW${windBand.est ? ', estimated' : ''}` : '', 'wind'),
+      net == null ? stat('Links to Britain', '—', '', '')
+        : stat(net >= 0 ? 'From Britain' : 'To Britain', fmt(Math.abs(net) / 1000, 2), 'GW', 'over 3 undersea links', 'links'),
+      stat('Without power', fmt(ni?.off), '', `${fmt(ni?.cuts)} cuts · Northern Ireland only`, 'cuts'),
+    ].join('');
+    drawFlow(flow);
+    vitals(lt);
+
+
+    // Map
+    drawOutages(L_.outages.list);
+    drawLinks(L_.links);
+    drawWeather(L_.weatherNow);
+    baseReady.then(() => updateFarms(L_.farmWeather));
+
+    // Warnings
+    const ws = [...(L_.warnings.ie || []).map((w) => ({ ...w, src: 'Met Éireann' })), ...(L_.warnings.ni || []).map((w) => ({ ...w, src: 'Met Office' }))];
+    // Shown as published (the Met Éireann and Met Office licences ask for that); expired ones dropped.
+    const when = (t) => new Date(t).toLocaleString('en-IE', { timeZone: tz, weekday: 'short', hour: '2-digit', minute: '2-digit' });
+    const live = ws.filter((w) => !w.expiry || Date.parse(w.expiry) > Date.now());
+    $('#warnings').innerHTML = live.length ? live.map((w) => `<div class="warn ${esc(String(w.level).toLowerCase())}">
+        <div class="h">${esc(w.headline || `${w.level} ${w.type} warning`)}</div>
+        ${w.description && w.description !== w.headline ? `<div>${esc(w.description)}</div>` : ''}
+        <div class="a">${esc(w.areas.join(', '))}${w.onset ? ` · from ${esc(when(w.onset))}` : ''}${w.expiry ? ` until ${esc(when(w.expiry))}` : ''}</div>
+        <div class="a">${[w.severity && `Severity: ${esc(w.severity)}`, w.certainty && `certainty: ${esc(w.certainty)}`, w.issued && `issued ${esc(when(w.issued))}`].filter(Boolean).join(' · ')}
+          · ${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.src)}</a>` : esc(w.src)}</div></div>`).join('')
+      : '<p class="ok">No weather warnings in force from Met Éireann or the Met Office (Northern Ireland).</p>';
+
+    // Gaps
+    const missing = [];
+    if (!esb) missing.push('<b>Republic of Ireland power cuts.</b> ESB Networks\' feed needs a key and a captcha; it needs their agreement.');
+    const eir = L_.sources.find((s) => s.id === 'eirgrid');
+    if (eir?.note) missing.push(`<b>Some EirGrid series are empty right now.</b> ${esc(eir.note.replace('No data from EirGrid right now for: ', ''))}. Their own dashboard shows the same gaps.`);
+    missing.push('<b>Output of each power station and wind farm.</b> Not public in real time like Britain\'s Elexon data; ENTSO-E has large units with a delay (free token).');
+    missing.push('<b>Output of each wind farm.</b> The map shows where they are and their size (OpenStreetMap), not what each is making now.');
+    const ent = L_.sources.find((s) => s.id === 'entsoe');
+    if (ent?.needsKey) missing.push('<b>Fuel mix, and a backup for demand and wind.</b> Comes from ENTSO-E once a free token is added (see the README).');
+    else if (!L_.mix) missing.push('<b>Fuel mix.</b> ENTSO-E hasn\'t published recent figures for the Irish market yet.');
+    $('#gaps').innerHTML = missing.map((m) => `<li>${m}</li>`).join('');
+
+    // Charts
+    const S = L_.series;
+    const pick = (name, field) => (S[name] ? (field ? S[name][field] : Object.values(S[name])[0]) || [] : []);
+    const hasData = (pts) => pts.some((p) => p[1] != null && Date.parse(p[0]) <= Date.now());
+    const either = (a, b) => (hasData(a) ? a : b);
+    lineChart($('#chartDemand'), [
+      { name: hasData(pick('demand')) ? 'Demand' : 'Demand (ENTSO-E)', color: '#4fa3ff', points: either(pick('demand'), pick('entsoe', 'load')) },
+      { name: 'Demand forecast', color: '#4fa3ff', dashed: true, width: 1.5, points: pick('demandForecast') },
+      { name: 'Generation', color: '#e8eef4', width: 1.5, points: pick('generation') },
+      { name: hasData(pick('wind')) ? 'Wind' : 'Wind (ENTSO-E)', color: '#2bb673', points: either(pick('wind'), pick('entsoe', 'wind')) },
+      { name: hasData(pick('solar')) ? 'Solar' : 'Solar (ENTSO-E)', color: '#ffd54f', points: either(pick('solar'), pick('entsoe', 'solar')) },
+    ], { yfmt: (v) => `${fmt(v / 1000, 1)} GW`, label: 'Demand and generation, last 24 hours', empty: 'No grid data from EirGrid or ENTSO-E yet' });
+
+    lineChart($('#chartLinks'), [
+      { name: 'East–West', color: '#a78bfa', points: pick('links', 'EWIC') },
+      { name: 'Greenlink', color: '#2bb673', points: pick('links', 'Greenlink') },
+      { name: 'Moyle', color: '#f2a93b', points: pick('links', 'Moyle') },
+      { name: 'Net', color: '#e8eef4', width: 1.5, dashed: true, points: pick('links', 'net') },
+    ], { zero: true, x1: Date.now(), yfmt: (v) => `${fmt(v)} MW`, label: 'Interconnector flows' });
+
+    const hist = (history || []).map((h) => [h.t, h.niOff]);
+    $('#histNote').textContent = history?.length
+      ? `Recording since ${new Date(history[0].t).toLocaleString('en-IE', { timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. NIE doesn't publish a history, so this server saves a reading every 5 minutes.`
+      : 'NIE doesn\'t publish a history, so this server saves a reading every 5 minutes. The first one arrives shortly after start-up.';
+    lineChart($('#chartHistory'), [{ name: 'Customers off (unplanned)', color: '#ef5350', points: hist }],
+      { x1: Date.now(), zero: true, minSpan: 100, label: 'Customers without power', empty: 'Collecting readings…' });
+
+    // Table
+    const list = L_.outages.list;
+    $('#cutCount').textContent = `(${list.length})`;
+    $('#cuts tbody').innerHTML = list.length ? list.map((o) => `<tr>
+        <td>${esc(o.area)}</td><td><span class="tag ${o.planned ? 'planned' : 'fault'}">${o.planned ? 'Planned' : 'Fault'}</span></td>
+        <td class="num">${fmt(o.customers)}</td><td>${esc(o.since || '—')}</td><td>${esc(o.back || 'Not given')}</td><td>${esc(o.operator)}</td></tr>`).join('')
+      : '<tr><td colspan="6" class="muted">No power cuts reported.</td></tr>';
+
+    // Sources
+    $('#sources').innerHTML = L_.sources.map((s) => `<li class="${s.error ? 'err' : s.needsKey ? 'key' : ''}"><span class="st"></span>${esc(s.label)}
+        <span class="muted">${s.error ? `error: ${esc(s.error)}` : s.needsKey ? 'not connected' : `updated ${agoOf(s.updated)}`}</span>
+        ${s.note ? `<span class="n">${esc(s.note)}</span>` : ''}</li>`).join('');
+  }
+
+  async function refresh() {
+    try {
+      const [live, history] = await Promise.all([
+        fetch(`${API}/api/live`).then((r) => r.json()),
+        fetch(`${API}/api/history`).then((r) => r.json()),
+      ]);
+      render(live, history);
+    } catch (e) {
+      $('#updated').textContent = `couldn't reach the server (${e.message})`;
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 60000);
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refresh, 300); });
+})();

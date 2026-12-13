@@ -1,0 +1,210 @@
+:root {
+  --bg: #0f1720;
+  --panel: #17212c;
+  --panel2: #1e2a37;
+  --line: #2b3a4a;
+  --text: #e8eef4;
+  --muted: #93a4b5;
+  --green: #2bb673;   /* wind / accent */
+  --amber: #f2a93b;   /* planned */
+  --red: #ef5350;     /* fault */
+  --blue: #4fa3ff;    /* demand */
+  --violet: #a78bfa;  /* links */
+  --yellow: #ffd54f;  /* solar */
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--blue); }
+h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
+.muted { color: var(--muted); font-weight: 400; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel);
+}
+.brand { display: flex; gap: 12px; align-items: center; }
+.brand .dot {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--green);
+  box-shadow: 0 0 0 0 rgba(43, 182, 115, .6); animation: pulse 2s infinite;
+}
+@keyframes pulse { 70% { box-shadow: 0 0 0 10px rgba(43, 182, 115, 0); } 100% { box-shadow: 0 0 0 0 rgba(43, 182, 115, 0); } }
+.sub { margin: 0; color: var(--muted); font-size: 13px; }
+.proto { border: 1px solid var(--amber); color: var(--amber); border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+
+.summary { max-width: 1200px; margin: 18px auto 0; padding: 0 24px; font-size: 17px; }
+.summary b { color: #fff; }
+
+.strip {
+  max-width: 1200px; margin: 14px auto 16px; padding: 0 24px;
+  display: grid; gap: 0; grid-template-columns: repeat(4, 1fr);
+}
+.stat { padding: 4px 18px; border-left: 1px solid var(--line); }
+.stat:first-child { border-left: 0; padding-left: 0; }
+.statK { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.statV { font-size: 30px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; color: #fff; }
+.statV small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+.statS { color: var(--muted); font-size: 12px; }
+.stat.wind .statV { color: #3ef0a5; }
+.stat.links .statV { color: #c4b5fd; }
+.stat.cuts .statV { color: #ff8a65; }
+@media (max-width: 640px) {
+  .strip { grid-template-columns: 1fr 1fr; row-gap: 12px; }
+  .stat:nth-child(3) { border-left: 0; padding-left: 0; }
+}
+
+.layout {
+  max-width: 1200px; margin: 0 auto; padding: 0 24px 24px;
+  display: grid; gap: 16px; grid-template-columns: 2fr 1fr;
+}
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.wide { grid-column: 1 / -1; }
+.side { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+.mapWrap { position: relative; }
+#map { display: block; width: 100%; height: auto; max-height: 680px; background: #0b1622; border-radius: 8px; touch-action: none; cursor: grab; outline: none; user-select: none; }
+#map:focus-visible { box-shadow: 0 0 0 2px var(--blue); }
+#map.dragging { cursor: grabbing; }
+#map .gb { fill: #1c2733; stroke: #34465a; stroke-width: .6; vector-effect: non-scaling-stroke; }
+#map .roi, #map .ni { fill: #223244; stroke: #4a6580; stroke-width: .8; vector-effect: non-scaling-stroke; }
+#map .ni { fill: #253649; }
+
+/* icons keep roughly the same size on screen as you zoom: --s is set from the zoom level */
+#map .sz { transform: scale(var(--s, 1)); }
+
+/* wind turbines: --cf is the estimated share of capacity (0..1) */
+#map .turbine { --cf: 0; }
+#map .turbine .tower { stroke: #8fa6b8; stroke-width: 1.1; stroke-linecap: round; opacity: .75; }
+#map .turbine .rotor { transform-origin: 0 0; animation: spin 3s linear infinite; animation-play-state: paused;
+  fill: color-mix(in srgb, #3ef0a5 calc(35% + var(--cf) * 65%), #50606e); }
+#map .turbine.offshore .rotor { fill: color-mix(in srgb, #6cc4ff calc(35% + var(--cf) * 65%), #50606e); }
+#map .turbine.planned .tower { stroke-dasharray: 1.5 1.5; opacity: .5; }
+#map .turbine.planned .rotor { fill: none; stroke: #6cc4ff; stroke-width: .5; stroke-dasharray: 1.2 1; opacity: .7; animation: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* solar farms: --sf is sunshine as a share of full sun (0..1) */
+#map .solar { --sf: 0; }
+#map .solar .panel { fill: color-mix(in srgb, #ffd54f calc(var(--sf) * 100%), #2d4a6b); stroke: #9fb6cc; stroke-width: .4; }
+#map .solar .cells { stroke: rgba(11, 22, 34, .7); stroke-width: .35; fill: none; }
+#map .solar.night .panel { fill: #1f3349; stroke: #4f647a; }
+
+#map .cut { stroke-width: 1; }
+#map .cut.fault { fill: rgba(239, 83, 80, .5); stroke: #ef5350; }
+#map .cut.planned { fill: rgba(242, 169, 59, .45); stroke: #f2a93b; }
+#map .link { fill: none; stroke: #a78bfa; stroke-linecap: round; stroke-dasharray: 6 5; animation: flow 1.2s linear infinite; vector-effect: non-scaling-stroke; }
+#map .link.idle { stroke: #6b6390; animation: none; stroke-dasharray: 2 4; }
+#map .celtic { fill: none; stroke: #6f7f8f; stroke-width: 1.5; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+#map .mapText { font-size: calc(9px * var(--s, 1)); paint-order: stroke; stroke: #0b1622; stroke-width: calc(3px * var(--s, 1)); pointer-events: none; }
+#map .linkText { fill: #d9ccff; }
+#map .windArrow { fill: #cfe8ff; opacity: .8; }
+#map .windText { fill: #93a4b5; font-size: 7px; pointer-events: none; }
+#map .hidden { display: none; }
+#map [data-tip] { cursor: pointer; }
+@keyframes flow { to { stroke-dashoffset: -11; } }
+@media (prefers-reduced-motion: reduce) { #map .link, #map .turbine .rotor { animation: none; } }
+.zoomBtns { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
+.zoomBtns button { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+.zoomBtns button:hover { border-color: var(--blue); }
+.toggles { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; margin-left: 6px; }
+.sw.fault { background: var(--red); } .sw.planned { background: var(--amber); } .sw.farmSw { background: var(--green); margin-left: 0; }
+
+.warn { border-left: 4px solid var(--line); padding: 6px 10px; margin-bottom: 8px; background: var(--panel2); border-radius: 4px; }
+.warn.yellow { border-color: #f6d32d; } .warn.orange, .warn.amber { border-color: #ff8c1a; } .warn.red { border-color: var(--red); }
+.warn .h { font-weight: 600; }
+.warn .a { color: var(--muted); font-size: 12px; }
+.ok { color: var(--green); }
+
+.help, .gaps { margin: 0; padding-left: 18px; }
+.help li, .gaps li { margin-bottom: 6px; }
+.gaps li { color: var(--muted); font-size: 13px; }
+.gaps b { color: var(--text); }
+
+.chart { width: 100%; min-height: 200px; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart .axis text { fill: var(--muted); font-size: 11px; }
+.chart .grid line { stroke: var(--line); }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
+.empty { color: var(--muted); font-size: 13px; padding: 30px 0; text-align: center; }
+
+.tableWrap { max-height: 420px; overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background: var(--panel); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tag { font-size: 11px; padding: 1px 7px; border-radius: 999px; }
+.tag.fault { background: rgba(239, 83, 80, .18); color: #ff8a87; }
+.tag.planned { background: rgba(242, 169, 59, .18); color: var(--amber); }
+
+.foot { max-width: 1200px; margin: 0 auto; padding: 8px 24px 40px; }
+.foot ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px 20px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); font-size: 13px; }
+.foot li .st { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--green); }
+.foot li.err .st { background: var(--red); }
+.foot li.key .st { background: var(--amber); }
+.foot li .n { display: block; color: var(--muted); font-size: 12px; margin-left: 14px; }
+
+#map .celticText { fill: #93a4b5; }
+/* let grid items shrink below the SVG's intrinsic width on narrow screens */
+.layout > * { min-width: 0; }
+
+/* fuel mix */
+.flow svg { display: block; width: 100%; overflow: visible; }
+.flow .ribbon { opacity: .55; transition: opacity .15s; }
+.flow .ribbon:hover { opacity: .9; }
+.flow .flowLbl { fill: var(--text); font-size: 12px; }
+.flow .flowPct { fill: var(--muted); font-weight: 600; }
+.flow .flowHead { fill: #fff; font-size: 13px; font-weight: 650; }
+.vitals { margin: 10px 0 0; font-size: 13px; color: var(--text); }
+.vitals .sep { color: var(--muted); margin: 0 8px; }
+[hidden] { display: none !important; }
+
+/* hover card and highlight */
+#map .hoverRing { fill: none; stroke: #fff; stroke-width: 1.2; opacity: .85; pointer-events: none; }
+.mapTip { position: absolute; z-index: 5; width: max-content; max-width: 260px; pointer-events: none;
+  background: rgba(23, 33, 44, .97); border: 1px solid #3a4c60; border-radius: 10px; padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45); font-size: 12px; line-height: 1.4; }
+.mapTip.pinned { pointer-events: auto; border-color: var(--blue); padding-right: 28px; }
+.mapTip .cardTitle { font-size: 14px; font-weight: 650; color: #fff; }
+.mapTip .cardMeta { color: var(--muted); margin-top: 2px; }
+.mapTip .cardBar { height: 6px; border-radius: 3px; background: #2b3a4a; margin: 8px 0 4px; overflow: hidden; }
+.mapTip .cardBar span { display: block; height: 100%; border-radius: 3px; }
+.mapTip .cardLine { color: var(--text); }
+.mapTip .cardNote { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.mapTip .cardClose { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; line-height: 1; }
+
+/* power stations */
+.sq { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin: 0 2px 0 6px; }
+.mapTip .cardFuel { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.mapTip .cardTag { font-size: 10px; font-weight: 600; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 4px; vertical-align: 2px; }
+.credit { font-size: 11px; margin-top: 8px; }
+.mapCredit { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: var(--muted); background: rgba(11, 22, 34, .75); padding: 1px 5px; border-radius: 4px; }
+.mapCredit a { color: var(--muted); }
+
+#map .plant .badge { fill: var(--c); stroke: #0b1622; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+#map .plant .g-fill { fill: #fff; }
+#map .plant .g-stroke { fill: none; stroke: #fff; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+#map .plant .g-vein { fill: none; stroke: var(--c, #7cb342); stroke-width: .8; stroke-linecap: round; }
+#map .plant.f-biomass .g-vein { stroke: #7cb342; }
+#map .plant .leader { stroke: #cfd8e3; stroke-width: 1; opacity: 0; vector-effect: non-scaling-stroke; }
+#map .plant.moved .leader { opacity: .55; }
+#map .plant.closed .badge { fill: #0b1622; stroke: var(--c); stroke-dasharray: 3 2; stroke-width: 1.4; }
+#map .plant.closed .g-fill { fill: var(--c); } #map .plant.closed .g-stroke { stroke: #a0785a; }
+#map .plant.closed .g-fill { fill: #a0785a; }
+#map .plant.tiny .glyph { display: none; }
+.mapTip .cardLinks { margin-top: 8px; padding-top: 6px; border-top: 1px solid #2b3a4a; font-size: 12px; }
+.mapTip .cardLinks a { color: #8ab4ff; text-decoration: none; }
+.mapTip.pinned .cardLinks a:hover { text-decoration: underline; }
+.mapTip .cardLinks .sep { color: var(--muted); margin: 0 5px; }
+.mapTip .cardHint { color: var(--muted); font-size: 11px; margin-top: 3px; font-style: italic; }
+
+/* coastline: light outline for the whole island, detailed one once zoomed in */
+#map .coastFine { display: none; }
+#map.fineCoast .coastFine { display: inline; }
+#map.fineCoast .coastLight { display: none; }
+#map .border { fill: none; stroke: #6f8aa6; stroke-width: 1; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }

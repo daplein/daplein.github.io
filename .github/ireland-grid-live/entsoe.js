@@ -105,15 +105,19 @@ export async function fetchGeneration({ base = 'https://web-api.tp.entsoe.eu/api
   return Object.fromEntries(Object.entries(byFuel).map(([k, m]) => [k, [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]))]));
 }
 
-// The latest timestamp for which every reported fuel has a value: a consistent mix.
+// The latest timestamp for which every regularly reported fuel has a value: a consistent mix.
+// ENTSO-E sends some small fuels ("other") only now and then; waiting for those held the mix
+// hours behind. A fuel in fewer than half the timestamps counts as 0 when it's missing
+// (the same rule as the past-days archive, archive.js).
 export function latestMix(gen) {
-  const fuels = Object.keys(gen);
+  const fuels = Object.keys(gen).filter((f) => gen[f].length);
   if (!fuels.length) return null;
   const sets = fuels.map((f) => new Map(gen[f]));
   const times = [...new Set(fuels.flatMap((f) => gen[f].map((p) => p[0])))].sort().reverse();
+  const regular = sets.filter((m) => m.size * 2 >= times.length);
   for (const t of times) {
-    if (sets.every((m) => m.has(t))) {
-      const mix = Object.fromEntries(fuels.map((f, i) => [f, Math.round(sets[i].get(t))]));
+    if (regular.every((m) => m.has(t))) {
+      const mix = Object.fromEntries(fuels.map((f, i) => [f, Math.round(sets[i].get(t) ?? 0)]));
       return { t, mix, total: Object.values(mix).reduce((a, b) => a + b, 0) };
     }
   }

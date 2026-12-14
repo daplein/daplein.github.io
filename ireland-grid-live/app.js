@@ -861,17 +861,22 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     // Header strip
     const flow = L_.flow;
     const windBand = flow?.sources.find((n) => n.id === 'wind');
-    const windPct = windBand ? Math.round((windBand.mw / flow.total) * 100) : null;
+    // A measured wind reading is the same figure as the summary sentence. The flow's wind band can be
+    // hours older (ENTSO-E's fuel mix lags its wind series), so it's only the fallback.
+    const windMeasured = windShare != null;
+    const windEst = !windMeasured && !!windBand?.est;
+    const windPct = windMeasured ? windShare : windBand ? Math.round((windBand.mw / flow.total) * 100) : null;
     // Each figure says where it comes from: a source and time when measured, an "estimate" tag when not.
     const src = (name, t) => `<span class="statSrc">${esc(name)}${t ? `, ${timeOf(t)}` : ''}</span>`;
     const estTag = '<span class="estTag">estimate</span>';
     const nieAt = L_.sources.find((s) => s.id === 'outages.NIE')?.updated;
-    const windSub = !windBand ? ''
-      : windBand.est ? `≈ ${fmt(GW(windBand.mw), 1)} GW · ${estTag} from the weather at each farm`
-      : `${fmt(GW(windBand.mw), 1)} GW · ${src(windBand.src || 'ENTSO-E', lt.wind?.t || flow.at)}`;
+    const windSub = windMeasured ? `${fmt(GW(wind), 1)} GW · ${src(lt.wind.src, lt.wind.t)}`
+      : !windBand ? ''
+      : windEst ? `≈ ${fmt(GW(windBand.mw), 1)} GW · ${estTag} from the weather at each farm`
+      : `${fmt(GW(windBand.mw), 1)} GW · ${src(windBand.src || 'ENTSO-E', flow.at)}`;
     $('#tiles').innerHTML = [
       stat('Using now', demand != null ? fmt(GW(demand), 1) : '—', 'GW', lt.demand ? src(lt.demand.src, lt.demand.t) : ''),
-      stat('From wind', windPct != null ? `${windBand.est ? '≈ ' : ''}${windPct}` : '—', '%', windSub, `wind${windBand?.est ? ' est' : ''}`),
+      stat('From wind', windPct != null ? `${windEst ? '≈ ' : ''}${windPct}` : '—', '%', windSub, `wind${windEst ? ' est' : ''}`),
       net == null ? stat('Links to Britain', '—', '', '')
         : stat(net >= 0 ? 'From Britain' : 'To Britain', fmt(Math.abs(net) / 1000, 2), 'GW', `over 3 undersea links · ${src('Elexon', L_.links.net.t)}`, 'links'),
       stat('Without power', fmt(ni?.off), '', `${fmt(ni?.cuts)} cuts · Northern Ireland only · ${src('NIE Networks', nieAt)}`, 'cuts'),

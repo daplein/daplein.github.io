@@ -1,0 +1,43 @@
+# Ireland Grid Live: saves each past day, hour by hour, to ireland-grid-live/history/.
+# Copied here from the private ireland-grid-live repo (tools/archive-workflow.yml) by
+# `npm run publish-site`: edit it there, not here.
+name: Ireland Grid Live - save past days
+
+on:
+  schedule:
+    - cron: '20 7 * * *'   # every morning, 07:20 UTC: ENTSO-E runs a few hours behind
+  workflow_dispatch:        # "Run workflow" button, for a manual run
+
+permissions:
+  contents: write           # commit the day files
+  pages: write              # ask for a Pages rebuild afterwards
+
+concurrency:
+  group: ireland-grid-live-archive
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Save the last few days
+        env:
+          ENTSOE_TOKEN: ${{ secrets.ENTSOE_TOKEN }}
+          ARCHIVE_DIR: ireland-grid-live/history
+        run: node .github/ireland-grid-live/tools/archive-day.mjs
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add ireland-grid-live/history
+          if git diff --cached --quiet; then echo "Nothing new to save."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Ireland Grid Live: past days, $(date -u +%F)"
+          git push -q
+          # Pushes made with this token may not start a Pages build on their own.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent || echo "Pages rebuild request failed; the next push will publish it."

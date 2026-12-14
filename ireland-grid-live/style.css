@@ -147,6 +147,17 @@ h2 { font-size: 15px; margin: 0 0 10px; font-weight: 650; }
 .chart .axis text { fill: var(--muted); font-size: 11px; }
 .chart .grid line { stroke: var(--line); }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.pastBars svg { display: block; width: 100%; }
+.pastBars .bar { cursor: pointer; }
+.pastBars .bar:hover .hit, .pastBars .bar.sel .hit { fill: var(--panel2); stroke: var(--blue); stroke-width: 1.5; }
+.pastBars text { fill: var(--muted); font-size: 11px; }
+.pastBars .bar.sel text { fill: var(--text); font-weight: 600; }
+.pastNav { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.pastNav button { width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font-size: 18px; line-height: 1; cursor: pointer; }
+.pastNav button:hover:not(:disabled) { border-color: var(--blue); }
+.pastNav button:disabled { opacity: 0.35; cursor: default; }
+.pastDay { font-weight: 600; }
+.pastSum { margin: 4px 0 8px; }
 .legend i { display: inline-block; width: 12px; height: 3px; vertical-align: middle; margin-right: 4px; border-radius: 2px; }
 .empty { color: var(--muted); font-size: 13px; padding: 30px 0; text-align: center; }
 

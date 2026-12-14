@@ -682,7 +682,8 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     if (!pts.length) { el.innerHTML = `<div class="empty">${esc(opts.empty || 'No data yet')}</div>`; return; }
     const now = Date.now();
     const x0 = opts.x0 ?? now - 24 * 3600000;
-    const x1 = Math.max(now, opts.x1 ?? Math.min(now + 12 * 3600000, Math.max(...pts.map((p) => Date.parse(p[0])))));
+    // opts.past: a fixed window in the past (a saved day), with no "now" line.
+    const x1 = opts.past ? opts.x1 : Math.max(now, opts.x1 ?? Math.min(now + 12 * 3600000, Math.max(...pts.map((p) => Date.parse(p[0])))));
     let y0 = Math.min(...pts.map((p) => p[1])), y1 = Math.max(...pts.map((p) => p[1]));
     if (opts.zero) { y0 = Math.min(0, y0); y1 = Math.max(0, y1); }
     const minSpan = opts.minSpan ?? 10;
@@ -698,7 +699,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     }
     const xt = [];
     const step = 6 * 3600000;
-    for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) {
+    for (let t = opts.past ? x0 : Math.ceil(x0 / step) * step; t <= x1; t += step) { // a past day: from its local midnight
       const iso = new Date(t).toISOString();
       xt.push(`<text x="${X(iso)}" y="${H - 6}" text-anchor="middle">${timeOf(iso)}</text>`);
     }
@@ -717,7 +718,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const zero = opts.zero && y0 < 0 ? `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="#93a4b5" stroke-width="1"/>` : '';
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="${esc(opts.label || 'chart')}">
       <g class="grid axis">${grid.join('')}</g><g class="axis">${xt.join('')}</g>${zero}
-      <line x1="${nowX}" x2="${nowX}" y1="${P.t}" y2="${H - P.b}" stroke="#93a4b5" stroke-dasharray="2 3"/>
+      ${opts.past ? '' : `<line x1="${nowX}" x2="${nowX}" y1="${P.t}" y2="${H - P.b}" stroke="#93a4b5" stroke-dasharray="2 3"/>`}
       ${paths}</svg>
       <div class="legend">${series.filter((s) => s.points.some((p) => p[1] != null)).map((s) => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')}</div>`;
   }
@@ -957,6 +958,92 @@ import { WIDTH, HEIGHT, project } from './projection.js';
         ${s.note ? `<span class="n">${esc(s.note)}</span>` : ''}</li>`).join('');
   }
 
+  // ------------------------------------------------------------------ past days
+  // history/index.json and history/<date>.json sit next to the page: saved each morning by
+  // tools/archive-day.mjs (a GitHub Action in the site repo). Hourly figures per Irish day.
+  const past = { days: [], sel: null, cache: {} };
+  const PAST_ORDER = ['wind', 'solar', 'hydro', 'biomass', 'gas', 'oil', 'coal', 'peat', 'storage', 'nuclear', 'other'];
+  const fuelRank = (f) => (PAST_ORDER.includes(f) ? PAST_ORDER.indexOf(f) : PAST_ORDER.length);
+  const dayName = (date, long) => new Date(`${date}T12:00:00Z`).toLocaleDateString('en-IE',
+    long ? { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' } : { timeZone: 'UTC', weekday: 'short', day: 'numeric' });
+  const GWh = (mwh) => `${fmt(mwh / 1000, Math.abs(mwh) < 10000 ? 1 : 0)} GWh`;
+  const fuelsOf = (totals) => Object.entries(totals.genMWh).filter(([, v]) => v > 0).sort((a, b) => fuelRank(a[0]) - fuelRank(b[0]));
+
+  function drawPastBars() {
+    const el = $('#pastBars');
+    const days = past.days.slice(-30);
+    if (!days.length) { el.innerHTML = ''; return; }
+    const W = el.clientWidth || 600, H = 130, TOP = 16, BASE = H - 20;
+    const height = (t) => fuelsOf(t).reduce((a, [, v]) => a + v, 0) + Math.max(0, t.importsMWh || 0);
+    const max = Math.max(1, ...days.map((d) => height(d.totals)));
+    const slot = Math.min(64, W / days.length), bw = Math.max(6, slot - 10);
+    const bars = days.map((d, i) => {
+      const x = i * slot + (slot - bw) / 2;
+      const k = (BASE - TOP) / max;
+      let y = BASE;
+      const seg = (mwh, colour) => { const h = mwh * k; y -= h; return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${colour}"/>`; };
+      const rects = fuelsOf(d.totals).map(([f, v]) => seg(v, (FUEL_STYLE[f] || FUEL_STYLE.other)[1])).join('')
+        + (d.totals.importsMWh > 0 ? seg(d.totals.importsMWh, IMPORT_COLOUR) : '');
+      const tip = `${dayName(d.date, true)}${d.totals.windPct != null ? `: wind ${d.totals.windPct}%` : ''}`;
+      return `<g class="bar${d.date === past.sel ? ' sel' : ''}" data-date="${d.date}" role="button" tabindex="0" aria-label="${esc(tip)}"><title>${esc(tip)}</title>
+        <rect class="hit" x="${(i * slot + 2).toFixed(1)}" y="2" width="${(slot - 4).toFixed(1)}" height="${H - 4}" rx="5" fill="transparent"/>${rects}
+        ${d.totals.windPct != null ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${d.totals.windPct}%</text>` : ''}
+        <text x="${(x + bw / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(dayName(d.date))}</text></g>`;
+    }).join('');
+    el.innerHTML = `<svg viewBox="0 0 ${Math.max(W, days.length * slot)} ${H}" style="height:${H}px" role="group" aria-label="Energy by fuel for each saved day; the percentage is wind's share">${bars}</svg>`;
+  }
+
+  async function showDay(date) {
+    past.sel = date;
+    drawPastBars();
+    const i = past.days.findIndex((d) => d.date === date);
+    $('#pastNav').hidden = false;
+    $('#pastDay').textContent = dayName(date, true);
+    $('#pastPrev').disabled = i <= 0;
+    $('#pastNext').disabled = i >= past.days.length - 1;
+    const day = past.cache[date] ??= await fetch(`history/${date}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    if (past.sel !== date) return; // another day was picked meanwhile
+    if (!day) { $('#pastSum').textContent = 'Couldn\'t load this day.'; $('#chartPast').innerHTML = ''; return; }
+
+    const t = day.totals, n = day.hours.length, c = day.coverage;
+    const fuels = fuelsOf(t);
+    const parts = [];
+    if (t.windPct != null) parts.push(`Wind made <b>${t.windPct}%</b> of the island's electricity, counting imports.`);
+    const made = [...fuels].sort((a, b) => b[1] - a[1]).map(([f, v]) => `${(FUEL_STYLE[f] || [f])[0].toLowerCase()} ${GWh(v)}`);
+    if (made.length) parts.push(`${made.join(', ').replace(/^./, (ch) => ch.toUpperCase())}.`);
+    if (c.imports) parts.push(t.importsMWh >= 0 ? `${GWh(t.importsMWh)} came in from Britain.` : `${GWh(-t.importsMWh)} went out to Britain.`);
+    if (t.peakDemand) parts.push(`Demand peaked at ${fmt(t.peakDemand.mw / 1000, 1)} GW at ${timeOf(t.peakDemand.t)}.`);
+    const gaps = [['the fuel mix', c.gen], ['demand', c.demand], ['the links to Britain', c.imports]].filter(([, k]) => k < n);
+    if (gaps.length) parts.push(`<span class="muted">Partly recorded: ${gaps.map(([what, k]) => `${what} for ${k} of ${n} hours`).join(', ')}.</span>`);
+    $('#pastSum').innerHTML = parts.join(' ');
+
+    const H1 = 3600000, x0 = Date.parse(day.hours[0].t), x1 = Date.parse(day.hours[n - 1].t) + H1;
+    const at = (f) => day.hours.map((h) => [h.t, f(h)]);
+    lineChart($('#chartPast'), [
+      { name: 'Demand', color: '#4fa3ff', points: at((h) => h.demand) },
+      ...fuels.map(([f]) => ({ name: (FUEL_STYLE[f] || [f])[0], color: (FUEL_STYLE[f] || FUEL_STYLE.other)[1], points: at((h) => h.gen?.[f] ?? null) })),
+      { name: 'From Britain', color: IMPORT_COLOUR, dashed: true, width: 1.5, points: at((h) => h.imports) },
+    ], { past: true, x0, x1, zero: true, yfmt: (v) => `${fmt(v / 1000, 1)} GW`, label: `Electricity on ${dayName(date, true)}, hour by hour`, empty: 'No readings saved for this day' });
+  }
+
+  async function loadPast() {
+    const idx = await fetch('history/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    past.days = idx?.days || [];
+    if (!past.days.length) {
+      $('#pastNote').textContent = 'Each day is saved the next morning, hour by hour. The first one, 14 December, appears on 15 December.';
+      return;
+    }
+    $('#pastNote').textContent = `Saved each morning, hour by hour, since ${dayName(past.days[0].date, true)}: fuel mix from ENTSO-E, links to Britain from Elexon, demand from EirGrid. Pick a day.`;
+    showDay(past.days[past.days.length - 1].date);
+  }
+
+  $('#pastBars').addEventListener('click', (e) => { const g = e.target.closest('.bar'); if (g) showDay(g.dataset.date); });
+  $('#pastBars').addEventListener('keydown', (e) => { const g = e.target.closest('.bar'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showDay(g.dataset.date); } });
+  const step = (k) => { const i = past.days.findIndex((d) => d.date === past.sel) + k; if (past.days[i]) showDay(past.days[i].date); };
+  $('#pastPrev').addEventListener('click', () => step(-1));
+  $('#pastNext').addEventListener('click', () => step(1));
+  loadPast();
+
   async function refresh() {
     try {
       const [live, history] = await Promise.all([
@@ -971,5 +1058,5 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
   refresh();
   setInterval(refresh, 60000);
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(refresh, 300); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { refresh(); if (past.sel) showDay(past.sel); }, 300); });
 })();

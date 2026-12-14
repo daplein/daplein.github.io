@@ -1029,6 +1029,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   async function loadPast() {
     const idx = await fetch('history/index.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     past.days = idx?.days || [];
+    $('#chartPast').hidden = !past.days.length; // no blank chart space before the first day
     if (!past.days.length) {
       $('#pastNote').textContent = 'Each day is saved the next morning, hour by hour. The first one, 14 December, appears on 15 December.';
       return;

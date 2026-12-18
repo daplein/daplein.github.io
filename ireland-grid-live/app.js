@@ -430,14 +430,6 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     }).join('');
   }
 
-  function drawOutages(list) {
-    g('outages').innerHTML = list.filter((o) => o.lat != null).map((o) => {
-      const r = Math.min(18, 3 + Math.sqrt(Math.max(1, o.customers)) * 0.6);
-      return `<g transform="translate(${xy(o.lat, o.lon).join(',')})"><circle class="sz cut ${o.planned ? 'planned' : 'fault'}" r="${r.toFixed(1)}"
-        data-tip="${esc(o.area)} · ${o.planned ? 'planned work' : 'fault'} · ${fmt(o.customers)} customers · since ${esc(o.since || '—')} · back ${esc(o.back || 'not given')}"/></g>`;
-    }).join('');
-  }
-
   function drawWeather(w) {
     g('weather').innerHTML = !w ? '' : w.points.map((p) => {
       const to = (p.dir + 180) % 360; // the way the wind is blowing
@@ -688,10 +680,9 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   // Pointing at something shows just its name in a small tag the mouse passes through.
   // Clicking (or tapping) opens the full card, which stays until its ×, Esc, or a click on empty map.
   // pinned: a farm, station or stabiliser (hoverable), or { text, at: [x, y] in map units } for
-  // links, power cuts and wind arrows, which have a one-line description only.
+  // links and wind arrows, which have a one-line description only.
   const CLOSE = '<button class="cardClose" type="button" aria-label="Close">×</button>';
   const isPlain = (p) => p && !p.f;
-  const cutAt = (e) => e.target.closest('#outages [data-tip]'); // right on a power cut: it wins over nearby farms
   function tagHTML(h) {
     const f = h.f;
     const size = h.kind === 'dcArea' ? ` · ${f.sites} data centres` : f.mw ? ` · ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : '';
@@ -730,9 +721,9 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   function close() { pinned = null; hide(); }
   function showTip(e) {
     if (pinned) return; // a card is open: leave it be
-    const h = !cutAt(e) && nearest(e.clientX, e.clientY);
+    const h = nearest(e.clientX, e.clientY);
     if (h) { if (h !== current) show(h); return; }
-    // not near a farm: plain labels on links, power cuts and wind arrows
+    // not near a farm: plain labels on links and wind arrows
     const el = e.target.closest('[data-tip]');
     if (!el) { hide(); return; }
     current = null; hl.style.display = 'none';
@@ -746,7 +737,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   svg.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
   svg.addEventListener('click', (e) => {
     if (downAt && Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return; // was a drag
-    const h = !cutAt(e) && nearest(e.clientX, e.clientY);
+    const h = nearest(e.clientX, e.clientY);
     if (h) { if (h !== pinned) open(h); return; }
     const el = e.target.closest('[data-tip]');
     if (el) openPlain(el.dataset.tip, e); else if (pinned) close();
@@ -977,14 +968,13 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     $('#vitals').innerHTML = v.join('<span class="sep">·</span>');
   }
 
-  function render(L_, history) {
+  function render(L_) {
     // Readings older than an hour are not "now": treat them as missing.
     const lt = Object.fromEntries(Object.entries(L_.latest).map(([k, v]) => [k, v && !v.stale ? v : null]));
     if (L_.links.net?.stale) L_.links.net = null;
     $('#updated').textContent = `updated ${timeOf(L_.now)} · refreshes every minute`;
 
     const demand = lt.demand?.v, wind = lt.wind?.v, net = L_.links.net?.mw;
-    const ni = L_.outages.NIE, esb = L_.outages.ESB;
     const windShare = wind != null && demand ? Math.round((wind / demand) * 100) : null;
 
     // Summary sentence
@@ -996,14 +986,8 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     let sum = bits.length ? `${bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits.at(-1)}` : bits[0]}. ` : '';
     // Data centres draw about the same all day, so the CSO's average is a fair guess for "now".
     const dcLine = () => (dcUsage && demand ? `Data centres use roughly <b>${fmt(GW(dcUsage.mw), 1)} GW</b> of the ${fmt(GW(demand), 1)} GW, day and night (${Math.round((dcUsage.mw / demand) * 100)}% right now) <span class="estTag">estimate</span>. ` : '');
-    sum += ni ? `In Northern Ireland, <b>${fmt(ni.off)} customers</b> are without power in ${fmt(ni.cuts)} unplanned ${ni.cuts === 1 ? 'cut' : 'cuts'}.` : '';
-    if (!esb) sum += ' Republic of Ireland power cuts aren\'t shown yet.';
-    const head = sum;
-    $('#summary').innerHTML = head;
-    baseReady.then(() => { // datacentres.json comes with the map
-      const at = head.indexOf('In Northern Ireland') >= 0 ? head.indexOf('In Northern Ireland') : head.length;
-      $('#summary').innerHTML = head.slice(0, at) + dcLine() + head.slice(at);
-    });
+    $('#summary').innerHTML = sum;
+    baseReady.then(() => { $('#summary').innerHTML = sum + dcLine(); }); // datacentres.json comes with the map
 
     // Header strip
     const flow = L_.flow;
@@ -1016,24 +1000,31 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     // Each figure says where it comes from: a source and time when measured, an "estimate" tag when not.
     const src = (name, t) => `<span class="statSrc">${esc(name)}${t ? `, ${timeOf(t)}` : ''}</span>`;
     const estTag = '<span class="estTag">estimate</span>';
-    const nieAt = L_.sources.find((s) => s.id === 'outages.NIE')?.updated;
     const windSub = windMeasured ? `${fmt(GW(wind), 1)} GW · ${src(lt.wind.src, lt.wind.t)}`
       : !windBand ? ''
       : windEst ? `≈ ${fmt(GW(windBand.mw), 1)} GW · ${estTag} from the weather at each farm`
       : `${fmt(GW(windBand.mw), 1)} GW · ${src(windBand.src || 'ENTSO-E', flow.at)}`;
-    $('#tiles').innerHTML = [
+    // Data centres: the CSO's average, flat day and night, so only the share of demand moves.
+    const dcTile = () => {
+      const mw = dcUsage?.mw;
+      if (!mw) return stat('Data centres', '—', '', '');
+      const cso = `<a class="statSrc" href="${esc(dcUsage.source)}" target="_blank" rel="noopener">CSO</a>`;
+      return stat('Data centres', `≈ ${fmt(GW(mw), 1)}`, 'GW', `${demand ? `${Math.round((mw / demand) * 100)}% of demand now · ` : ''}${estTag} ${cso} average`, 'dc est');
+    };
+    const tiles = () => [
       stat('Using now', demand != null ? fmt(GW(demand), 1) : '—', 'GW', lt.demand ? src(lt.demand.src, lt.demand.t) : ''),
       stat('From wind', windPct != null ? `${windEst ? '≈ ' : ''}${windPct}` : '—', '%', windSub, `wind${windEst ? ' est' : ''}`),
       net == null ? stat('Links to Britain', '—', '', '')
         : stat(net >= 0 ? 'From Britain' : 'To Britain', fmt(Math.abs(net) / 1000, 2), 'GW', `over 3 undersea links · ${src('Elexon', L_.links.net.t)}`, 'links'),
-      stat('Without power', fmt(ni?.off), '', `${fmt(ni?.cuts)} cuts · Northern Ireland only · ${src('NIE Networks', nieAt)}`, 'cuts'),
+      dcTile(),
     ].join('');
+    $('#tiles').innerHTML = tiles();
+    baseReady.then(() => { $('#tiles').innerHTML = tiles(); });
     drawFlow(flow);
     vitals(lt);
 
 
     // Map
-    drawOutages(L_.outages.list);
     drawLinks(L_.links);
     drawWeather(L_.weatherNow);
     baseReady.then(() => updateFarms(L_.farmWeather));
@@ -1053,7 +1044,6 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
     // Gaps
     const missing = [];
-    if (!esb) missing.push('<b>Republic of Ireland power cuts.</b> ESB Networks\' feed needs a key and a captcha; it needs their agreement.');
     const eir = L_.sources.find((s) => s.id === 'eirgrid');
     if (eir?.note) missing.push(`<b>Some EirGrid series are empty right now.</b> ${esc(eir.note.replace('No data from EirGrid right now for: ', ''))}. Their own dashboard shows the same gaps.`);
     missing.push('<b>Output of each power station and wind farm.</b> Not public in real time like Britain\'s Elexon data; ENTSO-E has large units with a delay (free token).');
@@ -1082,21 +1072,6 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       { name: 'Moyle', color: '#f2a93b', points: pick('links', 'Moyle') },
       { name: 'Net', color: '#e8eef4', width: 1.5, dashed: true, points: pick('links', 'net') },
     ], { zero: true, x1: Date.now(), yfmt: (v) => `${fmt(v)} MW`, label: 'Interconnector flows' });
-
-    const hist = (history || []).map((h) => [h.t, h.niOff]);
-    $('#histNote').textContent = history?.length
-      ? `Recording since ${new Date(history[0].t).toLocaleString('en-IE', { timeZone: tz, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. NIE doesn't publish a history, so this server saves a reading every 5 minutes.`
-      : 'NIE doesn\'t publish a history, so this server saves a reading every 5 minutes. The first one arrives shortly after start-up.';
-    lineChart($('#chartHistory'), [{ name: 'Customers off (unplanned)', color: '#ef5350', points: hist }],
-      { x1: Date.now(), zero: true, minSpan: 100, label: 'Customers without power', empty: 'Collecting readings…' });
-
-    // Table
-    const list = L_.outages.list;
-    $('#cutCount').textContent = `(${list.length})`;
-    $('#cuts tbody').innerHTML = list.length ? list.map((o) => `<tr>
-        <td>${esc(o.area)}</td><td><span class="tag ${o.planned ? 'planned' : 'fault'}">${o.planned ? 'Planned' : 'Fault'}</span></td>
-        <td class="num">${fmt(o.customers)}</td><td>${esc(o.since || '—')}</td><td>${esc(o.back || 'Not given')}</td><td>${esc(o.operator)}</td></tr>`).join('')
-      : '<tr><td colspan="6" class="muted">No power cuts reported.</td></tr>';
 
     // Sources
     $('#sources').innerHTML = L_.sources.map((s) => `<li class="${s.error ? 'err' : s.needsKey ? 'key' : ''}"><span class="st"></span>${esc(s.label)}
@@ -1193,11 +1168,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
   async function refresh() {
     try {
-      const [live, history] = await Promise.all([
-        fetch(`${API}/api/live`).then((r) => r.json()),
-        fetch(`${API}/api/history`).then((r) => r.json()),
-      ]);
-      render(live, history);
+      render(await fetch(`${API}/api/live`).then((r) => r.json()));
     } catch (e) {
       $('#updated').textContent = `couldn't reach the server (${e.message})`;
     }

@@ -12,7 +12,7 @@
       <span class="dot" aria-hidden="true"></span>
       <div>
         <h1>Ireland Grid Live</h1>
-        <p class="sub">All-island electricity, power cuts and weather · <span id="updated">loading…</span></p>
+        <p class="sub">All-island electricity and weather · <span id="updated">loading…</span></p>
       </div>
     </div>
     <span class="proto">Prototype</span>
@@ -26,7 +26,7 @@
 
   <main class="layout">
     <section class="card mapCard">
-      <h2>Where power is made, where it's off, and the links to Britain</h2>
+      <h2>Where power is made and used, and the links to Britain</h2>
       <div class="mapWrap">
         <div class="toggles" id="layers" role="group" aria-label="Show on map">
           <label><input type="checkbox" data-layer="farms,planned" checked> Wind farms</label>
@@ -34,15 +34,14 @@
           <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
           <label><input type="checkbox" data-layer="stabilisers" checked> Grid stabilisers</label>
           <label><input type="checkbox" data-layer="datacentres" checked> Data centres</label>
-          <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
           <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
           <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
           <label><input type="checkbox" data-layer="counties,places" checked> Towns and counties</label>
           <label><input type="checkbox" data-layer="relief,water,peaks" checked> Hills and lakes</label>
         </div>
         <div class="mapFrame">
-          <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
-            <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="datacentres"></g><g id="outages"></g><g id="weather" class="hidden"></g>
+          <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power stations, data centres and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
+            <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="datacentres"></g><g id="weather" class="hidden"></g>
           </svg>
           <div class="zoomBtns" role="group" aria-label="Zoom">
             <button id="layersBtn" type="button" aria-label="Map layers" aria-controls="layers" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3 2 7l8 4 8-4z M2 10.5l8 4 8-4 M2 14l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
@@ -62,7 +61,6 @@
         <span class="sq stabSw"></span> Teal flywheels are grid stabilisers (synchronous condensers), sized by the inertia they give the grid (<span id="stabNote">loading…</span>): they make no power but keep the grid steady as gas stations run less. Turning ones are in service; dashed ones are being built or under contract, due in 2027.
         <span class="sq dcSw"></span> Indigo squares are data centres, sized by the footprint of their buildings (<span id="dcNote">loading…</span>); dashed ones are being built. Zoomed out, a numbered square stands for all the data centres in one area; zoom in to see each one. How much power each one uses isn't published: <span class="estTag">estimate</span> each card shares out the CSO's measured total for the Republic's data centres by building footprint.
         Where stations sit too close together they're nudged apart, with a thin line to where each really is.
-        <span class="sw fault"></span> fault <span class="sw planned"></span> planned work, sized by customers off.
         Lines to Britain move the way power is flowing; the grey dashed line south is the Celtic Interconnector to France, still being built.
         Dotted lines are county borders; more towns appear as you zoom in, and shading shows the hills (▲ the highest summits).
         Scroll or pinch to zoom, drag to move. Point at a farm for details, including the nearest town and its county; click or tap to keep them open.</p>
@@ -82,14 +80,6 @@
           <a href="https://www.met.ie/about-us/specialised-services/open-data">Met Éireann open data licence</a> (CC BY 4.0). Met Éireann does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.</p>
         <p class="note credit"><a href="https://weather.metoffice.gov.uk/warnings-and-advice/uk-warnings">Met Office Weather Warnings</a>, © British Crown copyright <span class="year"></span>, Met Office.
           Time delays between this website and the metoffice.gov.uk domain are possible. For the most up-to-date awareness information as published by the Met Office, please refer to <a href="https://www.metoffice.gov.uk/">https://www.metoffice.gov.uk/</a></p>
-      </section>
-      <section class="card">
-        <h2>If your power goes off</h2>
-        <ul class="help">
-          <li><b>Republic of Ireland:</b> ESB Networks, <a href="tel:1800372999">1800 372 999</a> (24 hours)</li>
-          <li><b>Northern Ireland:</b> NIE Networks, <a href="tel:03457643643">03457 643 643</a></li>
-          <li>Keep well away from fallen lines. If anyone is in danger call <b>999</b> or <b>112</b>.</li>
-        </ul>
       </section>
       <section class="card">
         <h2>Not available yet</h2>
@@ -124,28 +114,13 @@
       <div id="chartLinks" class="chart small"></div>
     </section>
 
-    <section class="card">
-      <h2>Customers without power (Northern Ireland)</h2>
-      <p class="note" id="histNote"></p>
-      <div id="chartHistory" class="chart small"></div>
-    </section>
-
-    <section class="card wide">
-      <h2>Power cuts <span id="cutCount" class="muted"></span></h2>
-      <div class="tableWrap">
-        <table id="cuts">
-          <thead><tr><th>Area</th><th>Type</th><th class="num">Customers</th><th>Since</th><th>Expected back</th><th>Operator</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-    </section>
   </main>
 
   <footer class="foot">
     <h2>Where this comes from</h2>
     <ul id="sources"></ul>
     <p class="note">Grid data: EirGrid Smart Grid Dashboard (all-island, 15-minute intervals), with ENTSO-E as the official backup and source of the fuel mix. Interconnector flows: Elexon BMRS (GB side, 5-minute); contains BMRS data © Elexon Limited copyright and database right <span class="year"></span>.
-      Power cuts: NIE Networks PowerCheck. Warnings: Met Éireann and the Met Office. Current weather and the wind and sunshine at each farm: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0).
+      Warnings: Met Éireann and the Met Office. Current weather and the wind and sunshine at each farm: <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0).
       Map outline, lakes and rivers: Natural Earth. County borders: Tailte Éireann (CC BY 4.0) and OSNI (Open Government Licence). Towns: <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0). Hill shading: Terrarium elevation tiles (Mapzen, SRTM and others, AWS Open Data). Wind farm, solar farm and power station locations: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Supported by EirGrid Group Data.
       This is a prototype using public feeds without formal agreements; figures can lag by 15 minutes or more.</p>
     <div id="site-visitors"></div>

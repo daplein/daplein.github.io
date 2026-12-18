@@ -27,7 +27,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
   const svg = $('#map');
   const g = (id) => svg.querySelector(`#${id}`);
-  const layerOn = (kind) => !g({ solar: 'solar', planned: 'planned', plant: 'plants', stab: 'stabilisers' }[kind] || 'farms').classList.contains('hidden');
+  const layerOn = (kind) => !g({ solar: 'solar', planned: 'planned', plant: 'plants', stab: 'stabilisers', dc: 'datacentres', dcArea: 'datacentres' }[kind] || 'farms').classList.contains('hidden');
   const tip = $('#mapTip');
 
   // Approximate cable routes: converter station -> landfall -> landfall -> converter station.
@@ -92,6 +92,48 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       <g class="off"><g class="sz"><circle class="disc" r="${R.toFixed(2)}"/><g class="wheel">
         <circle class="rim" r="${(R * 0.78).toFixed(2)}"/>${spokes}<circle class="hub" r="${hub.toFixed(2)}"/>
       </g></g></g></g>`;
+  }
+
+  // Data centres: a square badge with server-rack lines, sized by building footprint (OSM has no power
+  // figures for them). Being built: dashed.
+  let dcUsage = null; // CSO total for the Republic's data centres, from datacentres.json
+  const dcR = (m2) => 3 + Math.sqrt(m2 || 1000) * 0.012;
+  function dcSVG(d, i) {
+    const R = dcR(d.m2), k = R / 6;
+    const rack = [-2.2, 0, 2.2].map((y) => `M-3,${y}H1.6M2.6,${y}h0.4`).join('');
+    return `<g class="dc${d.building === 'construction' ? ' planned' : ''}" data-i="${i}" transform="translate(${xy(d.lat, d.lon).join(',')})">
+      <line class="leader" x1="0" y1="0" x2="0" y2="0"/>
+      <g class="off"><g class="sz"><rect class="box" x="${(-R).toFixed(2)}" y="${(-R).toFixed(2)}" width="${(2 * R).toFixed(2)}" height="${(2 * R).toFixed(2)}" rx="${(R * 0.25).toFixed(2)}"/>
+        <path class="glyph rack" d="${rack}" transform="scale(${k.toFixed(3)})"/></g></g></g>`;
+  }
+
+  // Zoomed out, the data centres in a named area (datacentres.json areas) show as one numbered badge,
+  // sized by how many sites it holds. Three steps: right out, Dublin is one badge (a level-0 area);
+  // from DC_AREAS_AT its four areas show; from DC_SPLIT_AT each site shows on its own.
+  // Data centres are never nudged apart, so they stay put as you zoom.
+  const DC_AREAS_AT = 3.5, DC_SPLIT_AT = 9;
+  function dcAreaSVG(a, i) {
+    const R = 4.2 + Math.sqrt(a.sites) * 1.3, fs = R * (a.sites > 9 ? 0.95 : 1.1);
+    return `<g class="dc dcArea" data-a="${i}" transform="translate(${xy(a.lat, a.lon).join(',')})">
+      <g class="sz"><rect class="box" x="${(-R).toFixed(2)}" y="${(-R).toFixed(2)}" width="${(2 * R).toFixed(2)}" height="${(2 * R).toFixed(2)}" rx="${(R * 0.25).toFixed(2)}"/>
+        <text class="count" y="${(fs * 0.36).toFixed(2)}" font-size="${fs.toFixed(2)}">${a.sites}</text></g></g>`;
+  }
+  let dcSplit = null;
+  function updateDcZoom(z) {
+    const step = z < DC_AREAS_AT ? 0 : z < DC_SPLIT_AT ? 1 : 2;
+    if (step === dcSplit) return;
+    let any = false;
+    for (const h of hoverables) {
+      if (h.kind === 'dcArea') {
+        any = true;
+        h.off = h.f.level === 0 ? step !== 0 : h.f.parent != null ? step !== 1 : step === 2;
+      } else if (h.kind === 'dc' && h.f.area != null) h.off = step !== 2;
+      else continue;
+      h.el.style.display = h.off ? 'none' : '';
+    }
+    if (!any) return; // map data not loaded yet
+    dcSplit = step;
+    if (pinned?.off || current?.off) close();
   }
 
   // Stations and stabilisers that overlap on screen are nudged apart (bigger ones move less), with a thin
@@ -182,14 +224,19 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   const CELL_OF = (cell, f) => `${(Math.round(f.lat / cell) * cell).toFixed(2)},${(Math.round(f.lon / cell) * cell).toFixed(2)}`;
 
   async function drawBase() {
-    const [shapes, wf, sf, pl, st] = await Promise.all(['map.json', 'wind-farms.json', 'solar-farms.json', 'plants.json', 'stabilisers.json']
+    const [shapes, wf, sf, pl, st, dcs] = await Promise.all(['map.json', 'wind-farms.json', 'solar-farms.json', 'plants.json', 'stabilisers.json', 'datacentres.json']
       .map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
     farms = { wind: wf.farms, solar: sf.farms };
     const plants = pl?.plants || [];
     const stabs = st?.stabilisers || [];
+    const dcSites = dcs?.sites || [];
+    dcUsage = dcs?.usage || null;
     // biggest drawn last so it sits on top; data-i is the index in plants
     g('plants').innerHTML = plants.map((p, i) => [p, i]).reverse().map(([p, i]) => plantSVG(p, i)).join('');
     g('stabilisers').innerHTML = stabs.map((s, i) => stabSVG(s, i)).join('');
+    const dcAreas = dcs?.areas || [];
+    g('datacentres').innerHTML = dcSites.map((d, i) => [d, i]).reverse().map(([d, i]) => dcSVG(d, i)).join('')
+      + dcAreas.map((a, i) => dcAreaSVG(a, i)).join('');
     g('land').innerHTML =
       shapes.gb.map((d) => `<path class="gb" d="${d}"/>`).join('') +
       (shapes.island // OpenStreetMap coastline (tools/build-coast.mjs)
@@ -212,9 +259,16 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       ...PLANNED_OFFSHORE.map((f) => ({ kind: 'planned', f, p: project(f.lon, f.lat) })),
       ...plants.map((f, i) => ({ kind: 'plant', f, p: project(f.lon, f.lat), el: g('plants').querySelector(`[data-i="${i}"]`) })),
       ...stabs.map((f, i) => ({ kind: 'stab', f, p: project(f.lon, f.lat), el: g('stabilisers').querySelector(`[data-i="${i}"]`) })),
+      ...dcSites.map((f, i) => ({ kind: 'dc', f, p: project(f.lon, f.lat), el: g('datacentres').querySelector(`[data-i="${i}"]`) })),
+      ...dcAreas.map((f, i) => ({ kind: 'dcArea', f, p: project(f.lon, f.lat), el: g('datacentres').querySelector(`[data-a="${i}"]`) })),
     ];
     spreadPlants();
+    dcSplit = null; updateDcZoom(WIDTH / view.w);
     if (plants.length) $('#plantNote').textContent = `${plants.length} power stations, ${fmt(plants.reduce((a, p) => a + p.mw, 0) / 1000, 1)} GW`;
+    if (dcSites.length) {
+      const blds = dcSites.reduce((a, d) => a + d.buildings, 0);
+      $('#dcNote').textContent = `${dcSites.length} sites, ${blds} buildings`;
+    }
     if (stabs.length) {
       const on = stabs.filter((s) => s.status === 'service').length;
       $('#stabNote').textContent = `${stabs.length} sites: ${on} in service, ${stabs.length - on} being built or contracted`;
@@ -431,6 +485,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     svg.style.setProperty('--s', (Math.pow(Math.min(z, 8), 0.35) / z).toFixed(5));
     svg.classList.toggle('zoomed', z > 1.01);
     updateCoast(z);
+    updateDcZoom(z);
     spreadPlants();
     placeLabels();
   };
@@ -516,7 +571,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const sx = r.width / view.w, sy = r.height / view.h;
     let best = null, bestD = SNAP_PX;
     for (const h of hoverables) {
-      if (!layerOn(h.kind)) continue;
+      if (!layerOn(h.kind) || h.off) continue;
       const [px, py] = posOf(h);
       const dx = r.left + (px - view.x) * sx - clientX, dy = r.top + (py - view.y) * sy - clientY;
       const d = Math.hypot(dx, dy);
@@ -539,6 +594,20 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     ].filter(Boolean);
     return `<div class="cardLinks">${items.join('<span class="sep">·</span>')}</div>`;
   }
+  // A data centre's estimated power: the CSO's total for the Republic, shared out by building footprint.
+  function dcUseHTML(f) {
+    const u = dcUsage;
+    const cso = u && `<a href="${esc(u.source)}" target="_blank" rel="noopener">CSO</a>`;
+    if (f.estMW != null && u) {
+      const mw = f.estMW < 1 ? 'under 1' : fmt(f.estMW, f.estMW < 10 ? 1 : 0);
+      return `<div class="cardLine"><b>≈ ${mw} MW</b>, day and night <span class="estTag">estimate</span></div>
+        <div class="cardNote">Nobody publishes each site's use. The ${cso} measured ${fmt(u.mw)} MW on average for all data centres in the Republic (${esc(u.quarter.label)}); this is that total shared out by building footprint, so treat it as a rough guide. Size on the map is the footprint, from OpenStreetMap.</div>`;
+    }
+    const why = f.country === 'NI' ? 'The CSO figure the estimates come from covers the Republic only.'
+      : f.building === 'construction' ? 'Being built, so left out of the estimate.'
+      : f.m2 ? '' : 'Only a point on OpenStreetMap, with no building outline to size it by.';
+    return `<div class="cardNote">How much power each site uses isn't published.${why ? ` ${why}` : ''}</div>`;
+  }
   function cardHTML(h, isPinned = false) {
     const f = h.f;
     if (h.kind === 'planned') {
@@ -554,6 +623,24 @@ import { WIDTH, HEIGHT, project } from './projection.js';
         <div class="cardMeta">${meta}</div>
         <div class="cardLine">A heavy flywheel spinning in step with the grid. It makes no electricity, but steadies frequency and voltage the way big power stations used to, so more wind and solar can run at once.</div>
         ${f.note ? `<div class="cardLine">${esc(f.note)}</div>` : ''}${where ? `<div class="cardNote">${esc(where)}</div>` : ''}${linksHTML(f, isPinned)}`;
+    }
+    if (h.kind === 'dcArea') {
+      const ops = f.operators.map((o) => `${esc(o.name)}${o.sites > 1 ? ` (${o.sites})` : ''}`);
+      if (f.unknown) ops.push(`${f.unknown} with the operator not on the map`);
+      const est = f.estMW != null && dcUsage
+        ? `<div class="cardLine"><b>≈ ${fmt(f.estMW)} MW</b>, day and night <span class="estTag">estimate</span></div>
+          <div class="cardNote">The <a href="${esc(dcUsage.source)}" target="_blank" rel="noopener">CSO</a>'s total for the Republic's data centres, shared out by building footprint: a rough guide.</div>`
+        : '<div class="cardNote">How much power these use isn\'t published.</div>';
+      return `<div class="cardTitle">${esc(f.name)}</div><div class="cardMeta">${f.sites} data centres · ${f.buildings} buildings</div>${f.level === 0 ? '' : whereHTML(f)}
+        <div class="cardLine">${ops.join(', ')}</div>${est}
+        <button class="cardZoom" type="button">${f.level === 0 ? 'Zoom in to see each area' : 'Zoom in to see each one'}</button>`;
+    }
+    if (h.kind === 'dc') {
+      const meta = ['Data centre', f.operator ? esc(f.operator) : 'operator not on the map', `${f.buildings} building${f.buildings === 1 ? '' : 's'}`, f.m2 ? `buildings cover about ${fmt(f.m2)} m²` : null]
+        .filter(Boolean).join(' · ');
+      const names = f.names?.length ? `<div class="cardLine">${esc(f.names.slice(0, 8).join(', '))}${f.names.length > 8 ? `, and ${f.names.length - 8} more` : ''}</div>` : '';
+      return `<div class="cardTitle">${esc(f.name)}${f.building === 'construction' ? ' <span class="cardTag">being built</span>' : ''}</div><div class="cardMeta">${meta}</div>${whereHTML(f)}${names}
+        ${f.note ? `<div class="cardLine">${esc(f.note)}</div>` : ''}${dcUseHTML(f)}${linksHTML(f, isPinned)}`;
     }
     if (h.kind === 'plant') {
       const [fuel, colour] = PLANT_FUEL[f.fuel] || PLANT_FUEL.other;
@@ -607,7 +694,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
   const cutAt = (e) => e.target.closest('#outages [data-tip]'); // right on a power cut: it wins over nearby farms
   function tagHTML(h) {
     const f = h.f;
-    const size = f.mw ? ` · ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : '';
+    const size = h.kind === 'dcArea' ? ` · ${f.sites} data centres` : f.mw ? ` · ${fmt(f.mw, f.mw < 10 ? 1 : 0)} MW` : '';
     return `<div class="tagName">${esc(f.name)}${size}</div><div class="tagHint">Click for details</div>`;
   }
   function show(h) { // hover: name tag
@@ -664,7 +751,16 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const el = e.target.closest('[data-tip]');
     if (el) openPlain(el.dataset.tip, e); else if (pinned) close();
   });
-  tip.addEventListener('click', (e) => { if (e.target.closest('.cardClose')) close(); });
+  tip.addEventListener('click', (e) => {
+    if (e.target.closest('.cardClose')) close();
+    if (e.target.closest('.cardZoom') && pinned?.kind === 'dcArea') { // centre on the area, just past the split
+      const [cx, cy] = pinned.p, nz = Math.max(pinned.f.level === 0 ? DC_AREAS_AT * 1.5 : DC_SPLIT_AT * 1.7, WIDTH / view.w);
+      const w = WIDTH / nz, hh = w * (view.h / view.w);
+      close();
+      view = clampView({ x: cx - w / 2, y: cy - hh / 2, w, h: hh });
+      applyView();
+    }
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pinned) close(); });
   svg.addEventListener('pointerleave', () => { if (!pinned) hide(); });
   // keep an open card attached while zooming or dragging
@@ -735,7 +831,40 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     hydro: ['Hydro', '#4fc3f7'], storage: ['Batteries', '#ba68c8'], nuclear: ['Nuclear', '#f06292'], other: ['Other', '#90a4ae'],
   };
   const IMPORT_COLOUR = '#a78bfa', USED_COLOUR = '#7f93a6', EXPORT_COLOUR = '#c4b5fd';
+  // Who uses it: an estimate splitting "Used on the island" (usage.json, tools/build-usage.mjs).
+  const USE_STYLE = {
+    homes: ['Homes', 'Homes', '#4dd0e1'],
+    business: ['Businesses and industry', 'Business', '#7f93a6'],
+    dc: ['Data centres', 'Data centres', '#7986cb'],
+  };
+  let usage = null, lastFlow;
+  fetch('usage.json').then((r) => (r.ok ? r.json() : null)).then((u) => { usage = u; if (u && lastFlow !== undefined) drawFlow(lastFlow); }).catch(() => {});
+  // homes on the island (MW) for the half-hour holding instant t, from the standard home-meter shape
+  function homesAt(t) {
+    const day = usage && new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+    const shape = usage?.shapes[usage.days[day]];
+    if (!shape) return null;
+    const [h, m] = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t)).split(':').map(Number);
+    let i = h * 2 + (m >= 30 ? 1 : 0);
+    // clock-change days: 46 half-hours in spring (01:00–02:00 doesn't happen), 50 in autumn (01:00–02:00 twice)
+    if (shape.length === 46 && h >= 2) i -= 2;
+    if (shape.length === 50 && h >= 2) i += 2;
+    return shape[Math.min(i, shape.length - 1)];
+  }
+  // Replace the one "Used on the island" band with homes, data centres and the rest. All estimates;
+  // their total is still the measured figure. Left as one band if the pieces don't fit.
+  function withUses(flow) {
+    const used = flow?.uses.find((u) => u.id === 'used');
+    const homes = used && homesAt(flow.at);
+    const dc = usage?.dataCentres?.mw;
+    if (homes == null || !dc) return flow;
+    const rest = used.mw - homes - dc;
+    if (rest < used.mw * 0.1) return flow;
+    const parts = [{ id: 'homes', mw: homes, est: true }, { id: 'business', mw: Math.round(rest), est: true }, { id: 'dc', mw: dc, est: true }];
+    return { ...flow, uses: flow.uses.flatMap((u) => (u.id === 'used' ? parts : [u])), usedMW: used.mw };
+  }
   function bandStyle(n) {
+    if (USE_STYLE[n.id]) return { label: USE_STYLE[n.id][0], short: USE_STYLE[n.id][1], colour: USE_STYLE[n.id][2] };
     if (n.id.startsWith('imp:')) return { label: 'From Britain', colour: IMPORT_COLOUR };
     if (n.id.startsWith('exp:')) return { label: 'To Britain', colour: EXPORT_COLOUR };
     if (n.id === 'used') return { label: 'Used on the island', colour: USED_COLOUR };
@@ -745,6 +874,8 @@ import { WIDTH, HEIGHT, project } from './projection.js';
 
   // ---- the flow diagram (a Sankey): sources -> the island -> where it goes
   function drawFlow(flow) {
+    lastFlow = flow;
+    flow = withUses(flow);
     const el = $('#flow');
     if (!flow) {
       el.innerHTML = '<div class="empty">Waiting for demand figures from EirGrid or ENTSO-E…</div>';
@@ -757,7 +888,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const narrow = W < 420;
     const textW = (str) => str.length * 6.4 + 10;
     const lblOf = (n) => `${n.est ? '≈ ' : ''}${bandStyle(n).label} ${Math.round((n.mw / flow.total) * 100)}%`;
-    const rLblOf = (n) => (narrow && n.id === 'used' ? 'Used here' : bandStyle(n).label);
+    const rLblOf = (n) => `${n.est ? '≈ ' : ''}${narrow ? (n.id === 'used' ? 'Used here' : bandStyle(n).short || bandStyle(n).label) : bandStyle(n).label}`;
     const LBL = Math.min(W * 0.42, Math.max(...flow.sources.map((n) => textW(lblOf(n)))));
     const RLBL = Math.min(W * 0.32, Math.max(...flow.uses.map((n) => Math.max(textW(rLblOf(n)), textW('0.0 GW · 100%')))));
     const H = Math.max(240, 40 + flow.sources.length * 28);
@@ -777,11 +908,16 @@ import { WIDTH, HEIGHT, project } from './projection.js';
       return `M${x0},${y0} C${c},${y0} ${c},${y1} ${x1},${y1} L${x1},${y1 + h1} C${c},${y1 + h1} ${c},${y0 + h0} ${x0},${y0 + h0} Z`;
     };
     const pct = (mw) => Math.round((mw / flow.total) * 100);
-    const tipOf = (n) => `${n.label}: ${n.est ? '≈ ' : ''}${fmt(n.mw)} MW (${pct(n.mw)}%)${n.detail ? ` over ${n.detail}` : ''}${n.src === 'estimate' ? ', estimated from the weather at each farm' : n.src === 'rest' ? ", what's left of demand after wind, solar and imports" : ''}`;
+    const USE_TIP = {
+      homes: ', estimated from the retail market\'s standard half-hourly profile for home meters (RMDS), scaled to the yearly totals for homes from the CSO and the Utility Regulator',
+      dc: `, the CSO's measured average for data centres in the Republic (${usage?.dataCentres?.quarter || 'latest quarter'}); they draw about the same day and night`,
+      business: ', what\'s left of the island\'s use after homes and data centres: shops, offices, factories, farms, public services, and what\'s lost on the wires',
+    };
+    const tipOf = (n) => `${n.label}: ${n.est ? '≈ ' : ''}${fmt(n.mw)} MW (${pct(n.mw)}%)${n.detail ? ` over ${n.detail}` : ''}${n.src === 'estimate' ? ', estimated from the weather at each farm' : n.src === 'rest' ? ", what's left of demand after wind, solar and imports" : USE_TIP[n.id] || ''}`;
 
     // Estimated bands are hatched with a dashed outline; measured ones are solid.
     const hatchOf = new Map();
-    for (const n of L) if (n.est && !hatchOf.has(n.colour)) hatchOf.set(n.colour, `hatch${hatchOf.size}`);
+    for (const n of [...L, ...R]) if (n.est && !hatchOf.has(n.colour)) hatchOf.set(n.colour, `hatch${hatchOf.size}`);
     const defs = [...hatchOf].map(([c, id]) => `<pattern id="${id}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="6" height="6" fill="${c}" fill-opacity=".18"/><rect width="2.5" height="6" fill="${c}"/></pattern>`).join('');
     const fillOf = (n) => (n.est ? `url(#${hatchOf.get(n.colour)})` : n.colour);
@@ -796,7 +932,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     let oY = midY;
     for (const n of R) {
       const h = n.mw * k;
-      parts += `<path class="ribbon" d="${ribbon(xM + NODE, oY, h, xR, n.y, n.h)}" fill="${n.colour}"><title>${esc(tipOf(n))}</title></path>`;
+      parts += `<path class="ribbon${n.est ? ' est' : ''}" d="${ribbon(xM + NODE, oY, h, xR, n.y, n.h)}" fill="${fillOf(n)}"${n.est ? ` stroke="${n.colour}"` : ''}><title>${esc(tipOf(n))}</title></path>`;
       oY += h;
     }
     // labels, nudged apart so small bands don't overlap
@@ -808,18 +944,20 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const ly = spread(L, 15), ry2 = spread(R, 30);
     const nodes = L.map((n, i) => `<rect x="${xL}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${fillOf(n)}"${estAttr(n)}/>
         <text class="flowLbl${n.est ? ' est' : ''}" x="${xL - 6}" y="${ly[i] + 4}" text-anchor="end">${n.est ? '≈ ' : ''}${esc(n.label)} <tspan class="flowPct">${pct(n.mw)}%</tspan></text>`).join('') +
-      R.map((n, i) => `<rect x="${xR}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${n.colour}"/>
-        <text class="flowLbl" x="${xR + NODE + 6}" y="${ry2[i] - 3}">${esc(rLblOf(n))}<tspan class="flowPct" x="${xR + NODE + 6}" dy="15">${fmt(n.mw / 1000, 1)} GW · ${pct(n.mw)}%</tspan></text>`).join('') +
+      R.map((n, i) => `<rect x="${xR}" y="${n.y}" width="${NODE}" height="${n.h}" rx="2" fill="${fillOf(n)}"${estAttr(n)}/>
+        <text class="flowLbl${n.est ? ' est' : ''}" x="${xR + NODE + 6}" y="${ry2[i] - 3}">${esc(rLblOf(n))}<tspan class="flowPct" x="${xR + NODE + 6}" dy="15">${fmt(n.mw / 1000, 1)} GW · ${pct(n.mw)}%</tspan></text>`).join('') +
       `<rect x="${xM}" y="${midY}" width="${NODE}" height="${midH}" rx="2" fill="#e8eef4"/>
        <text class="flowHead" x="${W / 2}" y="${top - 12}" text-anchor="middle">Island of Ireland · ${fmt(flow.total / 1000, 1)} GW</text>`;
     el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img" aria-label="Where the island's electricity comes from and where it goes">${parts}${nodes}</svg>`;
 
     const est = flow.sources.some((n) => n.est);
+    const split = flow.uses.some((n) => n.id === 'homes');
     const imp = flow.importMW, exp = flow.exportMW;
     $('#flowNote').textContent = [
       `${fmt((flow.total - imp) / 1000, 1)} GW made on the island${imp ? `, ${fmt(imp / 1000, 1)} GW imported` : ''}${exp ? `, ${fmt(exp / 1000, 1)} GW exported` : ''} over the links to Britain.`,
       flow.basis.startsWith('ENTSO-E') ? `Mix from ENTSO-E as of ${timeOf(flow.at)}; links from Elexon, live.`
         : est ? 'Hatched bands marked ≈ are estimates, not measured: wind and solar are worked out from the weather at each farm, and "Gas and other" is what\'s left of demand. Solid bands are measured. ENTSO-E\'s fuel mix replaces the estimates once it\'s switched on.' : '',
+      split ? `Who uses it is an estimate too: nobody measures it live. Homes follow the standard half-hourly profile for home meters, scaled to a year's use by homes on the island (CSO ${usage.republic.year}, Utility Regulator ${usage.northernIreland.year}); data centres are the CSO's average for ${usage.dataCentres.quarter}; businesses and industry are the rest, losses on the wires included.` : '',
     ].filter(Boolean).join(' ');
   }
 
@@ -854,10 +992,18 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     if (demand != null) bits.push(`The island is using <b>${fmt(GW(demand), 1)} GW</b>`);
     if (windShare != null) bits.push(`wind is covering <b>${windShare}%</b> of it`);
     if (net != null) bits.push(Math.abs(net) < 20 ? 'the links to Britain are roughly balanced' : `<b>${fmt(Math.abs(net))} MW</b> is ${net > 0 ? 'coming in from' : 'going out to'} Britain`);
-    let sum = bits.length ? bits.join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' : '';
+    // joined by hand: the bits themselves can hold commas ("1,231 MW")
+    let sum = bits.length ? `${bits.length > 1 ? `${bits.slice(0, -1).join(', ')} and ${bits.at(-1)}` : bits[0]}. ` : '';
+    // Data centres draw about the same all day, so the CSO's average is a fair guess for "now".
+    const dcLine = () => (dcUsage && demand ? `Data centres use roughly <b>${fmt(GW(dcUsage.mw), 1)} GW</b> of the ${fmt(GW(demand), 1)} GW, day and night (${Math.round((dcUsage.mw / demand) * 100)}% right now) <span class="estTag">estimate</span>. ` : '');
     sum += ni ? `In Northern Ireland, <b>${fmt(ni.off)} customers</b> are without power in ${fmt(ni.cuts)} unplanned ${ni.cuts === 1 ? 'cut' : 'cuts'}.` : '';
     if (!esb) sum += ' Republic of Ireland power cuts aren\'t shown yet.';
-    $('#summary').innerHTML = sum;
+    const head = sum;
+    $('#summary').innerHTML = head;
+    baseReady.then(() => { // datacentres.json comes with the map
+      const at = head.indexOf('In Northern Ireland') >= 0 ? head.indexOf('In Northern Ireland') : head.length;
+      $('#summary').innerHTML = head.slice(0, at) + dcLine() + head.slice(at);
+    });
 
     // Header strip
     const flow = L_.flow;
@@ -899,7 +1045,7 @@ import { WIDTH, HEIGHT, project } from './projection.js';
     const live = ws.filter((w) => !w.expiry || Date.parse(w.expiry) > Date.now());
     $('#warnings').innerHTML = live.length ? live.map((w) => `<div class="warn ${esc(String(w.level).toLowerCase())}">
         <div class="h">${esc(w.headline || `${w.level} ${w.type} warning`)}</div>
-        ${w.description && w.description !== w.headline ? `<div>${esc(w.description)}</div>` : ''}
+        ${w.description && w.description !== w.headline ? `<div class="d">${esc(w.description)}</div>` : ''}
         <div class="a">${esc(w.areas.join(', '))}${w.onset ? ` · from ${esc(when(w.onset))}` : ''}${w.expiry ? ` until ${esc(when(w.expiry))}` : ''}</div>
         <div class="a">${[w.severity && `Severity: ${esc(w.severity)}`, w.certainty && `certainty: ${esc(w.certainty)}`, w.issued && `issued ${esc(when(w.issued))}`].filter(Boolean).join(' · ')}
           · ${w.link ? `<a href="${esc(w.link)}" rel="noopener">${esc(w.src)}</a>` : esc(w.src)}</div></div>`).join('')

@@ -33,6 +33,7 @@
           <label><input type="checkbox" data-layer="solar" checked> Solar farms</label>
           <label><input type="checkbox" data-layer="plants" checked> Power stations</label>
           <label><input type="checkbox" data-layer="stabilisers" checked> Grid stabilisers</label>
+          <label><input type="checkbox" data-layer="datacentres" checked> Data centres</label>
           <label><input type="checkbox" data-layer="outages" checked> Power cuts</label>
           <label><input type="checkbox" data-layer="links,celtic" checked> Undersea links</label>
           <label><input type="checkbox" data-layer="weather"> Wind arrows</label>
@@ -41,7 +42,7 @@
         </div>
         <div class="mapFrame">
           <svg id="map" tabindex="0" role="img" aria-label="Map of Ireland with wind and solar farms, power cuts and interconnectors. Scroll or pinch to zoom, drag to move, plus and minus keys zoom, 0 resets.">
-            <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="outages"></g><g id="weather" class="hidden"></g>
+            <g id="land"></g><g id="relief"></g><g id="water"></g><g id="counties"></g><g id="celtic"></g><g id="links"></g><g id="solar"></g><g id="plants"></g><g id="stabilisers"></g><g id="planned"></g><g id="farms"></g><g id="peaks"></g><g id="places"></g><g id="datacentres"></g><g id="outages"></g><g id="weather" class="hidden"></g>
           </svg>
           <div class="zoomBtns" role="group" aria-label="Zoom">
             <button id="layersBtn" type="button" aria-label="Map layers" aria-controls="layers" aria-expanded="false"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3 2 7l8 4 8-4z M2 10.5l8 4 8-4 M2 14l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
@@ -59,6 +60,7 @@
         Panels are solar farms, outlined in yellow; they fill with yellow in stronger sunshine and show just the outline at night (<span id="farmNote">loading…</span>). <span class="estTag">estimate</span> Turbine speed and panel brightness come from the weather at each farm, not from metered output, which Ireland doesn't publish per farm. Dashed turbines out at sea are offshore farms that are planned but not built.
         Round badges are power stations, sized by capacity (<span id="plantNote">loading…</span>): <span class="sq" style="background:#ef8a5a"></span> gas <span class="sq" style="background:#b56576"></span> oil <span class="sq" style="background:#8d7b6b"></span> coal <span class="sq" style="background:#a0785a"></span> peat <span class="sq" style="background:#7cb342"></span> biomass <span class="sq" style="background:#9575cd"></span> waste <span class="sq" style="background:#29a3d6"></span> hydro <span class="sq" style="background:#1e6fb8"></span> pumped storage <span class="sq" style="background:#ab47bc"></span> batteries; a dashed ring is closed.
         <span class="sq stabSw"></span> Teal flywheels are grid stabilisers (synchronous condensers), sized by the inertia they give the grid (<span id="stabNote">loading…</span>): they make no power but keep the grid steady as gas stations run less. Turning ones are in service; dashed ones are being built or under contract, due in 2027.
+        <span class="sq dcSw"></span> Indigo squares are data centres, sized by the footprint of their buildings (<span id="dcNote">loading…</span>); dashed ones are being built. Zoomed out, a numbered square stands for all the data centres in one area; zoom in to see each one. How much power each one uses isn't published: <span class="estTag">estimate</span> each card shares out the CSO's measured total for the Republic's data centres by building footprint.
         Where stations sit too close together they're nudged apart, with a thin line to where each really is.
         <span class="sw fault"></span> fault <span class="sw planned"></span> planned work, sized by customers off.
         Lines to Britain move the way power is flowing; the grey dashed line south is the Celtic Interconnector to France, still being built.
@@ -69,7 +71,7 @@
 
     <aside class="side">
       <section class="card flowCard">
-        <h2>Where the island's electricity is coming from</h2>
+        <h2>Where the island's electricity comes from, and who uses it</h2>
         <div id="flow" class="flow"></div>
         <p class="note" id="flowNote"></p>
       </section>

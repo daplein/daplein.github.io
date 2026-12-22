@@ -1,0 +1,1074 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>R752 collision near Rathdrum — my understanding, not official</title>
+<style>
+  :root { --bg:#14171c; --panel:#1d2128; --text:#e9ecf1; --muted:#9aa3af; --accent:#EB1F1F; --ok:#3fb37f; --warn:#f0b429; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; padding:10px 14px 16px; }
+  header { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:14px; margin:0 0 8px; }
+  h1 { font-size:clamp(16px, 2.2vw, 20px); margin:0; }
+  .hdrlink { margin-left:auto; color:#8fb2ff; font-size:13px; text-decoration:none; white-space:nowrap; }
+  .hdrlink:hover { text-decoration:underline; }
+  .private { align-self:center; border:2px solid var(--accent); color:#ff6b6b; font-weight:800; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; padding:1px 8px; border-radius:5px; white-space:nowrap; }
+  .sub { color:var(--muted); margin:0; font-size:clamp(12px, 1.5vw, 14px); }
+
+  .player { margin:0 auto; }                 /* width set by fitPlayer() so picture + controls fit the window */
+  .stagewrap { position:relative; }
+  .stage { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:10px; overflow:hidden; }
+  .view { position:absolute; overflow:hidden; background:#000; }
+  .view canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  /* lorry's right-hand mirror: its own small 3D canvas, flipped like a real mirror */
+  .view canvas#c3m { inset:auto; right:1.2%; top:16%; width:20%; height:44%; transform:scaleX(-1); display:none; border-radius:6px; }
+  .view.main { inset:0; z-index:1; }
+  .view.pip { left:10px; top:10px; width:34%; aspect-ratio:16/9; z-index:2; border:2px solid rgba(255,255,255,.4); border-radius:8px; cursor:pointer; box-shadow:0 4px 18px rgba(0,0,0,.7); }
+  .view.pip:hover { border-color:#fff; }
+  .view.pip { transition:opacity .3s; } body.mapwide .view.pip { opacity:0; pointer-events:none; }   /* the wide map needs the whole picture */
+  .view.off { display:none; }
+  .view.left { left:0; top:0; bottom:0; width:50%; z-index:1; }
+  .view.right { right:0; top:0; bottom:0; width:50%; z-index:1; border-left:2px solid #000; }
+  .caption { position:absolute; z-index:4; left:50%; bottom:14px; transform:translateX(-50%); width:max-content; max-width:min(86%, 760px); background:rgba(10,12,16,.84); padding:8px 14px; border-radius:8px; font-size:clamp(12px, 1.6vw, 18px); font-weight:600; text-align:center; }
+  .caption .tag { display:inline-block; margin-left:8px; font-size:12px; font-weight:600; color:#14171c; background:var(--warn); padding:1px 7px; border-radius:10px; vertical-align:middle; }
+  .clock { position:absolute; z-index:4; right:10px; top:10px; background:rgba(10,12,16,.75); padding:3px 9px; border-radius:6px; font:600 clamp(11px, 1.3vw, 14px) ui-monospace, Menlo, monospace; }
+
+  .panel { position:absolute; z-index:6; top:10px; right:10px; bottom:10px; width:min(340px, 92%); overflow:auto; background:rgba(16,19,24,.96); border:1px solid #3a4250; border-radius:10px; padding:10px 14px 12px; display:none; font-size:13.5px; }
+  .panel.open { display:block; }
+  .panel h3 { margin:2px 0 4px; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
+  .panel .hint { color:var(--muted); font-size:12.5px; margin:0 0 6px; }
+  .param { margin:9px 0; }
+  .param .row { display:flex; justify-content:space-between; gap:8px; }
+  .param .val { color:#fff; font-weight:600; text-align:right; }
+  .param input { width:100%; margin:3px 0 0; }
+  .derived { background:#232833; border-radius:8px; padding:8px 10px; margin-top:10px; font-size:13px; }
+  .derived b { color:#fff; }
+  .derived div + div { margin-top:5px; }
+
+  .controls { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; margin:6px 0 0; }
+  .toggles { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:center; margin:6px 0 10px; }
+  button, select { background:var(--panel); color:var(--text); border:1px solid #333a45; border-radius:7px; padding:6px 11px; font:inherit; font-size:14px; cursor:pointer; }
+  button:hover { border-color:#56606e; }
+  button.primary { background:var(--accent); border-color:#9E0F14; font-weight:700; min-width:86px; }
+  button.on { border-color:var(--warn); color:var(--warn); }
+  .timeline { flex:1 1 100%; position:relative; }
+  .timeline input { width:100%; margin:0; display:block; }
+  .marks { position:relative; height:18px; margin-top:2px; font-size:11.5px; line-height:18px; color:var(--muted); }
+  .marks > .mk { position:absolute; top:0; white-space:nowrap; cursor:pointer; }
+  .marks > .mk:hover { color:var(--text); }
+  .marks > .mk.short .full { display:none; }
+  .bands { position:relative; height:10px; margin-top:3px; }
+  .band { position:absolute; height:4px; border-radius:2px; }
+  .band.seen { top:0; background:var(--warn); }
+  .band.lane { top:6px; background:#ff5a5a; }
+  .ticks { position:relative; height:15px; margin-top:1px; font:11px/15px ui-monospace, Menlo, monospace; color:#7d8794; }
+  .ticks .tk { position:absolute; top:0; transform:translateX(-50%); white-space:nowrap; }
+  .ticks .tk::before { content:''; position:absolute; left:50%; top:-4px; width:1px; height:4px; background:#56606e; }
+  .ticks .tk.zero { color:#ff6b6b; font-weight:700; }
+  .bandkey { display:flex; gap:12px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); }
+  .bandkey i { display:inline-block; width:16px; height:4px; border-radius:2px; vertical-align:middle; margin-right:5px; }
+  label.tog { display:flex; gap:6px; align-items:center; color:var(--muted); font-size:13.5px; cursor:pointer; }
+  .spacer { flex:1; }
+
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border-radius:10px; padding:12px 16px; }
+  .card h2 { font-size:15px; margin:0 0 8px; }
+  .card ul { margin:0; padding-left:18px; }
+  .card li { margin:3px 0; }
+  .card.told h2 { color:var(--ok); }
+  .card.guess h2 { color:var(--warn); }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; color:var(--muted); margin-top:4px; }
+  .sw { display:inline-block; width:22px; height:11px; border-radius:3px; vertical-align:middle; margin-right:6px; border:1px solid #000; }
+  .foot { color:var(--muted); font-size:12.5px; margin-top:14px; }
+  kbd { background:#2a2f38; border-radius:4px; padding:0 5px; font-size:12px; }
+
+  /* full screen: picture fills the screen, controls stay underneath */
+  .player:fullscreen { max-width:none !important; width:100vw; height:100vh; background:#000; display:flex; flex-direction:column; padding:8px 12px; }
+  .player:fullscreen .stagewrap { flex:1 1 auto; min-height:0; }
+  .player:fullscreen .stage { aspect-ratio:auto; height:100%; }
+
+  /* video mode (?video): picture only, 1920×1080, for recording */
+  #segtag, #card, #vlabel { display:none; }
+  #fade { position:absolute; inset:0; z-index:10; background:#000; opacity:0; pointer-events:none; }
+  body.video { background:#000; overflow:hidden; }
+  body.video .wrap { max-width:none; padding:0; }
+  body.video header, body.video .legend, body.video .grid, body.video .foot, body.video .controls, body.video .toggles, body.video .panel { display:none !important; }
+  body.video .player { max-width:none !important; }
+  body.video .stage { aspect-ratio:auto; height:100vh; border-radius:0; }
+  body.video .caption { bottom:48px; font-size:30px; padding:12px 24px; max-width:80%; }
+  body.video .caption .tag { font-size:18px; padding:2px 10px; }
+  body.video .clock { font-size:24px; top:24px; right:24px; padding:6px 14px; }
+  body.video .view.pip { width:30%; left:24px; top:24px; }
+  body.video #segtag { display:block; position:absolute; z-index:5; top:34px; left:50%; transform:translateX(-50%); background:rgba(10,12,16,.82); padding:6px 18px; border-radius:8px; font-weight:700; font-size:24px; white-space:nowrap; }
+  body.video #segtag:empty { display:none; }
+  body.video #vlabel { display:block; position:absolute; z-index:9; right:24px; top:84px; background:rgba(10,12,16,.82); color:#e9ecf1; padding:5px 14px; border-radius:8px; border:2px solid rgba(235,31,31,.7); font-weight:700; font-size:20px; }
+  body.video #card.show { display:flex; position:absolute; inset:0; z-index:9; background:#0d1014; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:60px 160px; }
+  #card h1 { font-size:64px; margin:18px 0 10px; } #card h2 { font-size:38px; margin:26px 0 12px; color:#e9ecf1; }
+  #card p { font-size:30px; color:#c9d1db; margin:6px 0; max-width:1400px; } #card p.small { font-size:24px; color:#9aa3af; margin-top:28px; }
+  #card ul { text-align:left; font-size:30px; line-height:1.5; color:#e9ecf1; margin:0; }
+  #card .private { font-size:22px; padding:4px 16px; border-width:3px; }
+  #card canvas { max-width:100%; max-height:70vh; border-radius:10px; }
+  #card p.lead { font-size:34px; color:#e9ecf1; margin-top:34px; line-height:1.4; }
+  #card blockquote { font-size:46px; font-weight:700; color:#fff; margin:20px 0 0; max-width:1400px; line-height:1.3; }
+
+  @media (max-width:640px) {
+    .hide-sm { display:none; } button, select { padding:6px 9px; font-size:13px; }
+    .stage { aspect-ratio:4/3; }
+    .caption { position:static; transform:none; width:auto; max-width:none; border-radius:0; font-size:14px; min-height:3.2em; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; }
+    .view.pip { width:46%; }
+    .panel { position:static; width:auto; margin-top:8px; }
+  }
+  /* desktop: the Versions panel docks as a column on the right and the picture shrinks beside it, so nothing is hidden */
+  @media (min-width:900px) {
+    body.docked .wrap { max-width:none; margin:0 372px 0 0; }
+    body.docked .panel { position:fixed; top:10px; right:10px; bottom:10px; width:352px; z-index:20; }
+  }
+</style>
+<script src="map/osm.js"></script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Collision on the R752 near Rathdrum</h1>
+    <span class="private" title="Driver's own recollection. Investigation ongoing.">My understanding · not official</span>
+    <p class="sub">Wed 2 Dec 2026, about 07:30 · still dark, about 6°C · reconstruction from the driver's memory</p>
+  </header>
+
+  <div class="player" id="player">
+    <div class="stagewrap">
+      <div class="stage" id="stage">
+        <div class="view main" id="birdBox"><canvas id="c"></canvas></div>
+        <div class="view pip" id="povBox" title="Click to swap views (V)"><canvas id="c3"></canvas><canvas id="c3m"></canvas><canvas id="c3o"></canvas></div>
+        <div class="clock" id="clock"></div>
+        <div id="segtag"></div>
+        <div id="card"></div>
+        <div id="vlabel">My understanding · not official</div>
+        <div id="fade"></div>
+      </div>
+      <div class="caption" id="caption"></div>
+
+      <div class="panel" id="panel">
+        <h3>Try different versions <button id="closePanel" title="Close">✕</button></h3>
+        <p class="hint">Nobody knows these values exactly. Move the sliders to compare versions; the animation updates straight away. Tip: press ▶ Play and move the sliders while it plays.</p>
+        <div id="params"></div>
+        <label class="tog" style="margin:6px 0"><input type="checkbox" id="swerve"> Slight move to the left by reflex (not sure)</label>
+        <label class="tog" style="margin:6px 0"><input type="checkbox" id="ipedal"> Foot off the pedal: the i-Pedal slows the car (not sure)</label>
+        <div class="derived" id="derived"></div>
+        <p style="margin:10px 0 0"><button id="resetParams">Reset to defaults</button></p>
+      </div>
+    </div>
+
+    <div class="controls" id="controls">
+      <div class="timeline">
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Timeline">
+        <div class="bands" id="bands"></div>
+        <div class="ticks" id="ticks" title="Seconds before (−) and after (+) the impact"></div>
+        <div class="marks" id="marks"></div>
+      </div>
+      <button id="restart" title="Restart (R)">⏮<span class="hide-sm"> Restart</span></button>
+      <button id="play" class="primary" title="Play / pause (Space)">▶ Play</button>
+      <select id="speed" title="Playback speed">
+        <option value="1">1× real time</option>
+        <option value="0.5">½× slow</option>
+        <option value="0.25">¼× slow</option>
+        <option value="0.1">0.1× very slow</option>
+      </select>
+      <button id="slowmo">Slow-motion impact</button>
+      <span class="spacer"></span>
+      <button id="where" title="Zoom out to the map: where this is (M)">🗺<span class="hide-sm"> Where</span></button>
+      <button id="versions" title="Change impact point, timing, speeds, lorry size">⚙ Versions</button>
+      <button id="fullscreen" title="Full screen (F)">⛶<span class="hide-sm"> Full screen</span></button>
+    </div>
+    <div class="toggles" id="toggles">
+      <select id="mainView" title="Main view (V to swap)">
+        <option value="bird">Main view: bird's-eye</option>
+        <option value="driver">Main view: driver's view</option>
+        <option value="split">Both side by side</option>
+      </select>
+      <select id="seat" title="Whose view the 3D picture shows (S)">
+        <option value="you">Driver's view: you</option>
+        <option value="white">Driver's view: white car</option>
+        <option value="lorry">Driver's view: lorry</option>
+      </select>
+      <label class="tog"><input type="checkbox" id="pipOn" checked> Small second view</label>
+      <label class="tog"><input type="checkbox" id="follow" checked> Zoom in on the action</label>
+      <label class="tog"><input type="checkbox" id="paths" checked> Paths</label>
+      <label class="tog"><input type="checkbox" id="night" checked> Darkness</label>
+      <span class="bandkey"><span><i style="background:#ff5a5a"></i>White car in your lane</span><span><i style="background:var(--warn)"></i>Its headlights visible from your seat (model)</span></span>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><span class="sw" style="background:#3a4250"></span>Your car (Hyundai Ioniq 5)</span>
+    <span><span class="sw" style="background:#f4f4f4"></span>White car (Renault Captur)</span>
+    <span><span class="sw" style="background:#6d7a88"></span>Lorry</span>
+    <span><span class="sw" style="background:#EB1F1F"></span>Impact point</span>
+  </div>
+
+  <div class="grid">
+    <div class="card told">
+      <h2>✔ From you and the photos</h2>
+      <ul>
+        <li>Place: R752 just outside Rathdrum, on the straight after the hairpin bend. Your car ended up against the bank at 52.93673, −6.22247 (marked on Street View after driving past), so the impact was a few metres further on. About 33 m further up than the first pin (52.93652, −6.22281).</li>
+        <li>You were driving from Rathdrum towards Glenealy, not fast.</li>
+        <li>About 07:30, still dark.</li>
+        <li>The white car was a white Renault Captur (a GoCar rental). It was coming the other way, overtaking a lorry, and was already out in your lane.</li>
+        <li>In the scene photo the white car's back is undamaged: all the damage is at the front.</li>
+        <li>You didn't see it until the last moment: suddenly two big headlights.</li>
+        <li>It was almost instant: no time to brake, react or even think.</li>
+        <li>The lorry was big but not very long.</li>
+        <li>Head-on collision in your lane.</li>
+        <li>Final positions (scene photos): both facing Glenealy; yours a good bit into the ditch, up against the bank; the white car just behind it, angled across the continuous centre line (front over the line, back still on your side).</li>
+        <li>Your car ended up pushed into the ditch on the bank side: the passenger door was jammed against it.</li>
+        <li>Damage on the driver's side of both cars (scene photos).</li>
+        <li>A continuous white centre line (scene photo and satellite imagery).</li>
+        <li>Your dashboard read 08:02, 6°C, Wed 02/12 when the inside photo was taken, after the collision.</li>
+      </ul>
+    </div>
+    <div class="card guess">
+      <h2>? Not known: try versions with ⚙ Versions</h2>
+      <ul>
+        <li>All speeds. The defaults (you 45, white car 90, lorry 50 km/h, the white car 3 m past the lorry's back) are the physics check's best fit with the white car going straight, not a measurement.</li>
+        <li>Exactly where the impact happened, a little before or after the spot you marked.</li>
+        <li>How long the white car had been in your lane.</li>
+        <li>The lorry's exact size (7.5 m long by default).</li>
+        <li>When you could first see it. In the model, two things can hide it: the trees and hedge on the inside of the hairpin (only while you're still in or near the bend), and the lorry (while the white car is close behind it). For each version, ⚙ Versions shows when both headlights were first visible and what hid them before. Tree positions are approximate, from satellite imagery, and the model can't show glare or how hard it is to judge which lane oncoming lights are in at night.</li>
+        <li>A slight move to the left by reflex: you're not sure. It's off by default (switch in ⚙ Versions).</li>
+        <li>What happened after the hit. From the impact on, the animation plays the 2D physics model (masses, crush, tyre grip, the ditch and bank) with your settings. Cars on their own can't end up where the photo shows them; with the lorry clipping the white car's front as it goes past, they can. That's the physics check's finding, not something anyone saw. The lorry's size, speed and position are guesses.</li>
+        <li>Whether, and how hard, the white car braked before the impact: try "White car's speed at impact" in ⚙ Versions.</li>
+        
+      </ul>
+    </div>
+  </div>
+
+  <p class="foot">Road, railway and bank traced from satellite imagery at a known scale. Vehicle sizes are to scale. Speeds and timings are not known; the values used only illustrate the driver's account. This is not a forensic reconstruction.
+  Keyboard: <kbd>Space</kbd> play/pause · <kbd>←</kbd>/<kbd>→</kbd> step 0.1 s · <kbd>R</kbd> restart · <kbd>V</kbd> switch views · <kbd>F</kbd> full screen.</p>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { simulate, score, CARS } from './sim/crash-sim.mjs';
+const VIDEO = new URLSearchParams(location.search).has('video');   // recording mode: picture only, first-person captions
+if (VIDEO) document.body.classList.add('video');
+const say = (you, me) => VIDEO ? me : you;
+
+// ===========================================================================
+// 1. Geometry, traced from Google satellite at zoom 18 (0.4605 m per screenshot px).
+//    The driver's map pin sits at screenshot px (485, 223) = world origin.
+// ===========================================================================
+const M_PER_PX = 0.4605;
+const PIN_PX = [485, 223];
+const ROAD_PX = [[118,-60],[120,0],[128,60],[135,120],[140,180],[143,240],[145,300],[150,350],[160,380],[178,396],[205,400],[240,390],[280,372],[320,350],[350,330],[380,312],[410,290],[440,260],[470,233],[500,205],[530,175],[560,140],[590,105],[620,70],[650,35],[680,5],[730,-50],[780,-105],[830,-160],[880,-215],[930,-270]];
+const RAIL_PX = [[230,660],[265,600],[300,540],[340,470],[380,400],[420,340],[470,280],[530,210],[600,130],[660,60],[720,0],[770,-55],[820,-110],[870,-165],[920,-220]];
+const BUILDINGS_PX = [[645,240,40,20,-40],[672,266,22,14,-40],[617,186,16,10,-40],[612,208,14,12,-40],[270,428,30,24,-35]];
+const ROT = -46.3 * Math.PI/180;   // straight runs left→right: Rathdrum side left, Glenealy right
+
+function pxToWorld([px,py]) {
+  const e=(px-PIN_PX[0])*M_PER_PX, n=-(py-PIN_PX[1])*M_PER_PX;
+  return [e*Math.cos(ROT)-n*Math.sin(ROT), e*Math.sin(ROT)+n*Math.cos(ROT)];
+}
+function catmull(pts, step=1) {
+  const out=[];
+  for (let i=0;i<pts.length-1;i++) {
+    const p0=pts[Math.max(i-1,0)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(i+2,pts.length-1)];
+    const n=Math.max(2, Math.ceil(Math.hypot(p2[0]-p1[0], p2[1]-p1[1])/step));
+    for (let k=0;k<n;k++) { const t=k/n, t2=t*t, t3=t2*t; const f=(a,b,c,d)=>0.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3); out.push([f(p0[0],p1[0],p2[0],p3[0]), f(p0[1],p1[1],p2[1],p3[1])]); }
+  }
+  out.push(pts[pts.length-1]); return out;
+}
+function makePath(ptsPx) {
+  const pts=catmull(ptsPx.map(pxToWorld), 1), s=[0];
+  for (let i=1;i<pts.length;i++) s.push(s[i-1]+Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]));
+  return { pts, s, len:s[s.length-1] };
+}
+const road=makePath(ROAD_PX), rail=makePath(RAIL_PX);
+// position at arc length s with lateral offset (positive = left of the +s direction = bank side on the straight)
+function along(path, s, lat=0) {
+  const S=path.s, P=path.pts; s=Math.max(0, Math.min(path.len, s));
+  let lo=0, hi=S.length-1; while (hi-lo>1) { const m=(lo+hi)>>1; if (S[m]<=s) lo=m; else hi=m; }
+  const t=(s-S[lo])/((S[hi]-S[lo])||1), x=P[lo][0]+(P[hi][0]-P[lo][0])*t, y=P[lo][1]+(P[hi][1]-P[lo][1])*t;
+  const tx=P[hi][0]-P[lo][0], ty=P[hi][1]-P[lo][1], tl=Math.hypot(tx,ty)||1;
+  return { x:x-ty/tl*lat, y:y+tx/tl*lat, ang:Math.atan2(ty,tx) };
+}
+const nearestS = (x,y) => { let best=0, bd=1e9; road.pts.forEach((p,i)=>{ const d=Math.hypot(p[0]-x,p[1]-y); if (d<bd) { bd=d; best=i; } }); return road.s[best]; };
+const IMP0 = along(road, nearestS(0,0));   // the first map pin (world origin): the camera moves are laid out around it and follow the impact point from there
+const LANE=1.65, ROAD_W=6.6, HEDGE_LAT=ROAD_W/2+1.2;
+const offsetLine=(path, lat)=>path.pts.map((_,i)=>{ const p=along(path, path.s[i], lat); return [p.x,p.y]; });
+const hedgeLine=offsetLine(road, HEDGE_LAT);
+
+// Wide map: OpenStreetMap data (map/osm.js, © OpenStreetMap contributors, ODbL), stored as metres east/north of the pin.
+// Along the stretch traced from satellite, OSM's R752 and railway are 10–15 m off, so the trace is used there instead.
+const enToWorld=(e,n)=>[e*Math.cos(ROT)-n*Math.sin(ROT), e*Math.sin(ROT)+n*Math.cos(ROT)];
+// Where it happened: the spot the driver marked on Street View after driving past (11 Dec 2026), the bit of bank your car
+// ended up against. About 33 m further towards Glenealy than the first map pin (52.936517, -6.222806, the world origin).
+// Your car comes to rest YOU_REST_BACK m short of the impact point, so the impact is that much further on.
+const PIN_LL=[52.936517, -6.222806], REST_LL=[52.9367291, -6.222468], YOU_REST_BACK=4.45;
+const REST=(()=>{ const f=PIN_LL[0]*Math.PI/180, mLat=111132.92-559.82*Math.cos(2*f)+1.175*Math.cos(4*f), mLon=111412.84*Math.cos(f)-93.5*Math.cos(3*f);
+  return enToWorld((REST_LL[1]-PIN_LL[1])*mLon, (REST_LL[0]-PIN_LL[0])*mLat); })();
+const S_PIN = nearestS(REST[0], REST[1]) + YOU_REST_BACK;
+const MAP=(()=>{
+  const O=window.OSM; if (!O) return null;
+  const toPts=f=>{ const o=[]; for (let i=0;i<f.length;i+=2) o.push(enToWorld(f[i],f[i+1])); return o; };
+  function cut(line, path){
+    const N=path.pts.length, ends=[path.pts[0], path.pts[N-1]], runs=[]; let cur=[], prev=false;
+    const endNear=p=>Math.hypot(p[0]-ends[0][0],p[1]-ends[0][1])<Math.hypot(p[0]-ends[1][0],p[1]-ends[1][1])?ends[0]:ends[1];
+    for (const p of line){
+      let d=1e9, k=0; if (Math.hypot(p[0],p[1])<700) path.pts.forEach((q,i)=>{ const dd=Math.hypot(p[0]-q[0],p[1]-q[1]); if (dd<d){ d=dd; k=i; } });
+      const cov=d<45 && k>2 && k<N-3;
+      if (cov && !prev && cur.length){ cur.push(endNear(cur[cur.length-1])); runs.push(cur); cur=[]; }
+      if (!cov){ if (prev) cur.push(endNear(p)); cur.push(p); }
+      prev=cov;
+    }
+    if (cur.length>1) runs.push(cur); return runs;
+  }
+  const add=(path2d, pts, close)=>{ pts.forEach((p,i)=>i?path2d.lineTo(p[0],p[1]):path2d.moveTo(p[0],p[1])); if (close) path2d.closePath(); };
+  const roads=[0,1,2,3,4].map(()=>new Path2D()), rivers=new Path2D(), railP=new Path2D(), woods=new Path2D(), refs=[];
+  for (const [cls, ref, , f] of O.roads){
+    const pts=toPts(f), runs=ref==='R752'?cut(pts, road):[pts];
+    for (const r of runs) add(roads[cls], r);
+    if (/^[NR]\d/.test(ref) && pts.length>2) { const m=pts[pts.length>>1]; if (!refs.some(q=>q.ref===ref && Math.hypot(q.x-m[0],q.y-m[1])<900)) refs.push({ ref, x:m[0], y:m[1] }); }
+  }
+  for (const [, f] of O.rivers) add(rivers, toPts(f));
+  for (const f of O.rail) for (const r of cut(toPts(f), rail)) add(railP, r);
+  for (const f of O.woods) add(woods, toPts(f), true);
+  const places=O.places.map(([name, kind, e, n])=>{ const [x,y]=enToWorld(e,n); return { name, kind, x, y }; });
+  return { roads, rivers, rail:railP, woods, refs, places };
+})();
+const TOWN=MAP?.places.find(p=>p.name==='Rathdrum') || { x:-790, y:40 };
+const GLENEALY=MAP?.places.find(p=>p.name==='Glenealy') || { x:6140, y:-1550 };
+// the wide view: north up, Rathdrum town and the crash site both in the picture
+const WIDE_CAM=(()=>{ const t=window.OSM?.places.find(p=>p[0]==='Rathdrum') || [0,0,-576,-544], [cx,cy]=enToWorld(t[2]*0.5, t[3]*0.35); return { cx, cy, w:2700, rot:-ROT }; })();
+
+// ===========================================================================
+// 2. Scenario. Everything not known is a setting (⚙ Versions).
+//    lateral: + = your lane / bank side, − = the other lane / railway side
+// ===========================================================================
+const PARAM_SPEC = [
+  { key:'impactOffset', label:'Where the impact happened', min:-40, max:40, step:1, def:0,
+    fmt:v=> v==0 ? 'where you marked it' : `${Math.abs(v)} m ${v<0?'earlier (nearer the bend)':'further on (towards Glenealy)'}` },
+  { key:'outFor', label:'White car already in your lane', min:0.8, max:6, step:0.1, def:3, fmt:v=>`${v.toFixed(1)} s before impact` },
+  { key:'youKmh', label:'Your speed', min:20, max:80, step:5, def:45, fmt:v=>`${v} km/h` },
+  { key:'whiteKmh', label:"White car's speed while overtaking", min:40, max:130, step:5, def:90, fmt:v=>`${v} km/h` },
+  { key:'whiteImpKmh', label:"White car's speed at impact (after braking)", min:20, max:130, step:5, def:90,
+    fmt:v=> v>=P.whiteKmh ? 'same: no braking' : `${v} km/h (braked from ${P.whiteKmh})` },
+  { key:'lorryKmh', label:"Lorry's speed", min:20, max:90, step:5, def:50, fmt:v=>`${v} km/h` },
+  { key:'lorryPast', label:"How far the white car had got past the lorry's back", min:-3, max:10, step:0.5, def:3,
+    fmt:v=> v<0 ? `${-v} m short of it at impact` : `${v} m at impact` },
+  { key:'lorryLen', label:'Lorry length', min:6, max:12, step:0.5, def:7.5, fmt:v=>`${v} m` },
+  { key:'liftS', label:'When you lifted your foot (i-Pedal switch)', min:0.3, max:3, step:0.1, def:1.2,
+    fmt:v=> `${v.toFixed(1)} s before impact` + (IPEDAL ? ` → ${Math.round(Math.max(0, P.youKmh/3.6 - A_IP*v)*3.6)} km/h at impact` : ' (switch is off)') },
+];
+const P = Object.fromEntries(PARAM_SPEC.map(p=>[p.key, p.def]));
+let SWERVE=false, IPEDAL=false;
+const A_IP=2.45;   // i-Pedal: lifting off the accelerator brakes the car with the motor, about 0.25 g
+
+const VEH = {
+  you:   { L:4.64, W:1.89, color:'#3a4250', roof:'#262c36', label:VIDEO?'My car':'You' },
+  // Renault Captur (2nd gen): 4.23 x 1.80 m, 1.58 m tall, small crossover
+  white: { L:4.23, W:1.80, color:'#f4f4f4', roof:'#cfd3d8', label:VIDEO?'White car (Captur)':'White Captur', suv:true },
+  lorry: { L:7.5,  W:2.50, color:'#6d7a88', roof:'#8996a5', label:'Lorry' },
+};
+const DT=0.01;
+// After the impact the animation plays the 2D physics model (sim/crash-sim.mjs) with the speeds and lorry settings above.
+// Its other unknowns are fixed at the physics check's best fit with the white car going straight at the impact
+// (fits the scene photo, score 0.58): the lorry clips the white car's front as it goes past, which turns it round.
+const SIM_FIXED={ overlap:0.9, planeDeg:50, muCars:0.6, whiteAngleDeg:0, mu:0.7, whiteMass:'capturPetrol',
+  whiteBrakesAfter:false, youBrakesAfter:false, lorryY:-2.0, lorryBrakes:false };
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t), lerp=(a,b,t)=>a+(b-a)*t;
+
+// derived scenario state (rebuilt whenever a setting changes)
+let T_IMP, T_END, S_IMP, IMP, T0, vY, vW, vL, whiteD=[], lorryRearT, FIRST_SEEN, SEEN_BLOCKER, BEATS=[], CAM_KEYS=[];
+// The lorry keeps left in its lane. At the impact its back is lorryPast m behind the white car's front (lorryRearT along
+// the road); before that it goes at its own speed. After the impact, all three come from the physics run (SIM).
+// The white car may brake before the impact (A_BR m/s², from T_BR).
+const A_BR=6.5;
+let vI, T_BR, T_LIFT, vYI, wLat=0.7, SIM=null, SIM_SCORE=null, PRE_CLASH=false;
+
+function whiteDist(t){ const i=Math.max(0, Math.min(whiteD.length-1, t/DT)); const a=Math.floor(i), b=Math.min(whiteD.length-1, a+1); return lerp(whiteD[a], whiteD[b], i-a); }
+// your distance to the impact point: steady speed, or slowing at A_IP from T_LIFT if the i-Pedal switch is on
+function youDist(t){
+  t=Math.min(t,T_IMP); if (!IPEDAL) return vY*(T_IMP-t);
+  const tl=Math.max(t,T_LIFT), after=vY*(T_IMP-tl) - A_IP/2*((T_IMP-T_LIFT)**2 - (tl-T_LIFT)**2);
+  return after + (t<T_LIFT ? vY*(T_LIFT-t) : 0);
+}
+function youS(t){ return S_IMP - VEH.you.L/2 - youDist(t); }
+function youLat(t){ return SWERVE ? lerp(LANE, 2.05, ease((t-(T_IMP-0.45))/0.45)) : LANE; }
+function whiteS(t){ return S_IMP + VEH.white.L/2 + whiteDist(Math.min(t,T_IMP)); }
+function whiteLat(t){ return lerp(-LANE, wLat, ease((t-T0)/1.4)); }
+function lorryRear(t){ return lorryRearT + vL*(T_IMP-t); }   // before the impact (after it: SIM)
+function lorryS(t){ return lorryRear(t) - VEH.lorry.L/2; }
+
+// after impact: the physics run. Its x runs along the road from the impact point (towards Glenealy), y across it
+// (+ = bank side), heading 0 = towards Glenealy; mapped onto the traced road so the lorry follows the bend.
+const SIM_COL={ you:1, white:4, lorry:7 };
+function simPose(id, dt){
+  const T=SIM.track, i=SIM_COL[id], last=T[T.length-1];
+  let x, y, th;
+  if (dt>=last[0]) {
+    x=last[i]; y=last[i+1]; th=last[i+2];
+    if (id==='lorry') {   // after the cars have stopped the lorry carries on, then its driver brakes (3 m/s²)
+      const prev=T[T.length-2], v=(last[i]-prev[i])/((last[0]-prev[0])||1), ts=Math.abs(v)/3, tt=Math.min(dt-last[0], ts);
+      x+=v*tt-Math.sign(v)*1.5*tt*tt;
+    }
+  } else {
+    let lo=0, hi=T.length-1; while (hi-lo>1) { const m=(lo+hi)>>1; if (T[m][0]<=dt) lo=m; else hi=m; }
+    const a=T[lo], b=T[hi], u=Math.max(0, Math.min(1, (dt-a[0])/((b[0]-a[0])||1)));
+    x=lerp(a[i],b[i],u); y=lerp(a[i+1],b[i+1],u); th=lerp(a[i+2],b[i+2],u);
+  }
+  // the model tracks each centre of mass; the drawings are centred on the body
+  const L = id==='lorry' ? P.lorryLen : id==='you' ? CARS.ioniq5.L : CARS[SIM_FIXED.whiteMass].L, off=SIM.geom[id].xr+L/2;
+  const p=along(road, S_IMP+x+off*Math.cos(th), y+off*Math.sin(th));
+  return { x:p.x, y:p.y, ang:p.ang+th };
+}
+function rawPose(id, t) {
+  if (t>=T_IMP) return simPose(id, t-T_IMP);
+  if (id==='lorry') { const p=along(road, lorryS(t), SIM_FIXED.lorryY); return { x:p.x, y:p.y }; }
+  const p = id==='you' ? along(road, youS(t), youLat(t)) : along(road, whiteS(t), whiteLat(t));
+  return { x:p.x, y:p.y };
+}
+function pose(id, t) {
+  if (t>=T_IMP) return rawPose(id,t);
+  const p=rawPose(id,t), q=rawPose(id, id==='lorry' ? t+0.02 : Math.min(t+0.02, T_IMP-1e-4)), b=rawPose(id,t-0.02);   // don't mix in the after-impact path
+  return { x:p.x, y:p.y, ang:Math.atan2(q.y-b.y, q.x-b.x) };
+}
+
+// ---- line of sight from your seat (used for "when could you first see it") ----
+const EYE = { fwd:0.2, right:0.38, h:1.2 };   // right-hand drive
+const SEATS = {
+  you:   { fwd:()=>EYE.fwd, right:EYE.right, h:EYE.h, half:33, label:()=>VIDEO?"From the driver's seat (approx.)":"From your seat (approx.)" },
+  white: { fwd:()=>0.05, right:0.37, h:1.3, half:33, label:()=>"From the white car's driver seat (model, not anyone's account)" },
+  lorry: { fwd:()=>VEH.lorry.L/2-0.9, right:0.55, h:2.45, half:37, label:()=>"From the lorry driver's seat (model, not anyone's account)" },
+};
+let SEAT='you';
+function eyeOf(id,t){ const S=SEATS[id], p=pose(id,t), c=Math.cos(p.ang), s=Math.sin(p.ang), f=S.fwd(); return { x:p.x+c*f+s*S.right, y:p.y+s*f-c*S.right, ang:p.ang, h:S.h }; }
+function eyePose(t){ return eyeOf('you', Math.min(t,T_IMP-0.001)); }
+function project(e, Q, focal, cx, hy){ const dx=Q.x-e.x, dy=Q.y-e.y, c=Math.cos(e.ang), s=Math.sin(e.ang); const f=dx*c+dy*s, l=-dx*s+dy*c; if (f<0.5) return null; return { u:cx-l/f*focal, v:hy-(Q.z-EYE.h)/f*focal, f }; }
+function frontLights(id,t){ const p=pose(id,t), v=VEH[id], c=Math.cos(p.ang), s=Math.sin(p.ang), half=id==='lorry'?1.0:0.62, z=id==='lorry'?0.95:v.suv?0.86:0.7; const fx=p.x+c*v.L/2, fy=p.y+s*v.L/2; return [{x:fx-s*half,y:fy+c*half,z},{x:fx+s*half,y:fy-c*half,z}]; }
+function boxCorners(id,t,height){ const p=pose(id,t), v=VEH[id], c=Math.cos(p.ang), s=Math.sin(p.ang), out=[]; for (const a of [-1,1]) for (const b of [-1,1]) for (const z of [0,height]) out.push({x:p.x+c*a*v.L/2-s*b*v.W/2, y:p.y+s*a*v.L/2+c*b*v.W/2, z}); return out; }
+function hull(pts){ pts=[...pts].sort((a,b)=>a.u-b.u||a.v-b.v); const cr=(o,a,b)=>(a.u-o.u)*(b.v-o.v)-(a.v-o.v)*(b.u-o.u); const lo=[],up=[]; for (const p of pts){ while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0) lo.pop(); lo.push(p);} for (const p of pts.reverse()){ while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0) up.pop(); up.push(p);} return lo.slice(0,-1).concat(up.slice(0,-1)); }
+function inHull(p,h){ for (let i=0;i<h.length;i++){ const a=h[i], b=h[(i+1)%h.length]; if ((b.u-a.u)*(p.v-a.v)-(b.v-a.v)*(p.u-a.u) < 0) return false; } return true; }
+function segCross(a,b,c,d){ const o=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]); return (o(a,b,c)>0)!==(o(a,b,d)>0) && (o(c,d,a)>0)!==(o(c,d,b)>0); }
+function blockedByTrees(e, Q){ const a=[e.x,e.y], b=[Q.x,Q.y]; const minx=Math.min(a[0],b[0])-1, maxx=Math.max(a[0],b[0])+1, miny=Math.min(a[1],b[1])-1, maxy=Math.max(a[1],b[1])+1;
+  for (let i=0;i<hedgeLine.length-1;i++){ const c=hedgeLine[i], d=hedgeLine[i+1]; if (Math.max(c[0],d[0])<minx||Math.min(c[0],d[0])>maxx||Math.max(c[1],d[1])<miny||Math.min(c[1],d[1])>maxy) continue; if (segCross(a,b,c,d)) return true; } return false; }
+function lightVisibility(t){ // per white headlight: null if visible, else what hides it
+  const e=eyePose(t), L=frontLights('white',t);
+  const pts=boxCorners('lorry',t,3.6).map(Q=>project(e,Q,1,0,0)), lorry=pts.some(p=>!p)?null:{ hull:hull(pts), f:Math.min(...pts.map(p=>p.f)) };
+  return L.map(Q=>{ const p=project(e,Q,1,0,0); if (!p) return 'behind you';
+    if (blockedByTrees(e,Q)) return 'the trees on the inside of the bend';
+    if (lorry && p.f>lorry.f) { const d=0.5/p.f; if ([[0,0],[d,0],[-d,0],[0,d],[0,-d]].some(([du,dv])=>inHull({u:p.u+du,v:p.v+dv},lorry.hull))) return 'the lorry'; }
+    return null; });
+}
+
+// ---- clearance between two vehicles' footprints (separating axes; below 0 = they overlap) ----
+function footprint(id,t){ const p=pose(id,t), v=VEH[id], c=Math.cos(p.ang), s=Math.sin(p.ang); return [[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[p.x+c*a*v.L/2-s*b*v.W/2, p.y+s*a*v.L/2+c*b*v.W/2]); }
+function clearance(A,B){
+  let best=-Infinity;
+  for (const Q of [A,B]) for (let i=0;i<4;i++) {
+    const [x1,y1]=Q[i], [x2,y2]=Q[(i+1)%4], n=Math.hypot(x2-x1,y2-y1), nx=(y1-y2)/n, ny=(x2-x1)/n;
+    let a0=Infinity, a1=-Infinity, b0=Infinity, b1=-Infinity;
+    for (const [x,y] of A) { const d=x*nx+y*ny; a0=Math.min(a0,d); a1=Math.max(a1,d); }
+    for (const [x,y] of B) { const d=x*nx+y*ny; b0=Math.min(b0,d); b1=Math.max(b1,d); }
+    best=Math.max(best, b0-a1, a0-b1);
+  }
+  return best;
+}
+function minClear(a,b,t0,t1,step=0.05){ let m=Infinity; for (let t=t0; t<=t1; t+=step) m=Math.min(m, clearance(footprint(a,t),footprint(b,t))); return m; }
+
+const lorryHits=()=>SIM.lorryHit.white.kNs>0.5;
+function lorryHitParts(){ return Object.entries(SIM.lorryHit.white.parts).filter(([,v])=>v>0.5).sort((a,b)=>b[1]-a[1]).map(([k])=>k).join(' and ') || 'side'; }
+function rebuild() {
+  VEH.lorry.L=P.lorryLen; vY=P.youKmh/3.6; vW=P.whiteKmh/3.6; vL=P.lorryKmh/3.6; vI=Math.min(P.whiteImpKmh, P.whiteKmh)/3.6;
+  T_IMP=Math.max(7, P.outFor+1.4+2.6); T0=T_IMP-P.outFor-1.4;
+  // i-Pedal: slowing can't go below walking pace before the impact
+  T_LIFT=T_IMP-Math.min(P.liftS, (vY-1.5)/A_IP); vYI=IPEDAL ? vY-A_IP*(T_IMP-T_LIFT) : vY;
+  S_IMP=S_PIN+P.impactOffset; IMP=along(road, S_IMP);
+  // white car distance-to-impact table: follows the lorry at its speed, speeds up while pulling out, then may brake to vI
+  T_BR = vI<vW ? T_IMP-(vW-vI)/A_BR : T_IMP;
+  const N=Math.ceil(T_IMP/DT); whiteD=new Array(N+1); whiteD[N]=0;
+  for (let i=N-1;i>=0;i--) { const tm=(i+0.5)*DT; whiteD[i]=whiteD[i+1]+Math.min(vL+(vW-vL)*ease((tm-T0)/1.5), vI+A_BR*(T_IMP-tm))*DT; }
+  // where the white car hits you: its driver's side overlaps yours by SIM_FIXED.overlap
+  wLat=youLat(T_IMP) - CARS.ioniq5.W/2 + SIM_FIXED.overlap - CARS[SIM_FIXED.whiteMass].W/2;
+  lorryRearT=S_IMP+P.lorryPast;
+  SIM=simulate({ ...SIM_FIXED, youKmh:vYI*3.6, youY:youLat(T_IMP), whiteKmh:vI*3.6, lorry:true, lorryKmh:P.lorryKmh,
+    lorryAlongside:P.lorryPast, lorryLen:P.lorryLen, record:0.02 });
+  SIM_SCORE=score(SIM);
+  T_END=T_IMP+Math.max(4.5, SIM.t+0.8);
+  PRE_CLASH=minClear('white','lorry',0,T_IMP-0.05) < 0.1;   // the white car would have run into the lorry before the impact
+  // first moment BOTH of the white car's headlights are clearly visible from your seat
+  FIRST_SEEN=T_IMP; SEEN_BLOCKER=null; let lastBlock=null;
+  for (let t=0; t<T_IMP-0.02; t+=0.02) { const v=lightVisibility(t); if (v.every(x=>x===null)) { FIRST_SEEN=Math.round(t*100)/100; SEEN_BLOCKER=lastBlock; break; } lastBlock=v.find(x=>x) || lastBlock; }
+  const inLane=T_IMP-P.outFor, tLorry=Math.max(0.3, Math.min(2.0, T0-0.6));
+  BEATS=[
+    { t:0, label:'1 · Approach', text:say("About 07:30, still dark. You come round the hairpin bend towards Glenealy, in your own lane.", "About 07:30, still dark. I come round the hairpin bend towards Glenealy, in my own lane.") },
+    { t:tLorry, text:"Coming the other way, out of sight beyond the bend: a lorry, with the white car behind it." },
+    { t:T0, label:'2 · Pull-out', text:"The white car pulls out to overtake the lorry." },
+    { t:inLane, text:say("The white car is now out in your lane.", "The white car is now out in my lane.") },
+    { t:T_IMP-0.45, text:"Maybe a slight move to the left, by reflex.", guess:'not sure', cond:()=>SWERVE },
+    { t:T_LIFT, text:say("Foot off the pedal: the i-Pedal starts slowing your car.", "Foot off the pedal: the i-Pedal starts slowing my car."), guess:'not sure', cond:()=>IPEDAL },
+    { t:T_IMP, label:'3 · Impact', text:say("Impact, almost instantly, with no time to brake or think. Driver's side to driver's side, in your lane.", "Impact, almost instantly, with no time to brake or think. Driver's side to driver's side, in my lane.") },
+    { t:T_BR, text:"The white car brakes.", guess:'not sure', cond:()=>vI<vW },
+    { t:T_IMP+(lorryHits() ? SIM.lorryHit.white.firstT : 0.5), guess:true, text: lorryHits()
+        ? `The white car's front is thrown out into the lorry's path. The lorry, still going, catches its ${lorryHitParts()} and spins it round.`
+        : say("The lorry goes on by in its own lane. The white car spins round, past the side of your car.", "The lorry goes on by in its own lane. The white car spins round, past the side of my car.") },
+    { t:T_IMP+Math.min(2.5, SIM.t), label:'4 · Final positions', text: SIM_SCORE.score<=1
+        ? say("Final positions (physics model), close to the scene photo: both facing Glenealy, yours in the ditch, the white car behind it, on the centre line.", "Final positions (physics model), close to the scene photo: both facing Glenealy, mine in the ditch, the white car behind it, on the centre line.")
+        : "Final positions in this version (physics model). They don't match the scene photo: try other settings, or Reset in ⚙ Versions." },
+  ];
+  if (FIRST_SEEN<T_IMP) BEATS.push({ t:FIRST_SEEN, text:say("Only now can you see it: two big headlights, right there in your lane.", "Only now can I see it: two big headlights, right there in my lane.") });
+  BEATS.sort((a,b)=>a.t-b.t);
+  const tA=Math.max(0.5, Math.min(T0-1.2, T_IMP-3.5)), tB=Math.max(tA+1.2, T_IMP-2.4);
+  CAM_KEYS=[[0,-55,30,290],[tA,-55,30,290],[tB,8,1,140],[Math.max(tB+0.5,T_IMP-0.5),-2,1,64],[T_IMP,-3,1,46],[T_IMP+2.6,-5.5,1,34],[T_END,-5.5,1,34]];
+  if (three) rebuildLorry3D();
+  buildMarks(); updateDerived();
+}
+
+// ===========================================================================
+// 3. Bird's-eye view (2D canvas)
+// ===========================================================================
+function rng(seed){ return ()=>{ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const woodPoly=(()=>{ const o=offsetLine(road, HEDGE_LAT); const a=o[0], z=o[o.length-1]; return [...o, [z[0]+40, 500], [a[0], 500]]; })();
+function inPoly(pt, poly){ let c=false; for (let i=0,j=poly.length-1;i<poly.length;j=i++){ const [xi,yi]=poly[i],[xj,yj]=poly[j]; if (((yi>pt[1])!==(yj>pt[1])) && (pt[0]<(xj-xi)*(pt[1]-yi)/(yj-yi)+xi)) c=!c; } return c; }
+const trees=(()=>{ const r=rng(7), out=[]; for (let i=0;i<5200;i++){ const x=-230+r()*520, y=-20+r()*260; if (inPoly([x,y], woodPoly)) out.push([x,y,2.2+r()*3.2,r()]); } return out; })();
+const shrubs=(()=>{ const r=rng(11), out=[]; for (let i=0;i<600;i++){ const s=r()*road.len, lat=-(ROAD_W/2+2+r()*9), p=along(road,s,lat); out.push([p.x,p.y,1+r()*2.2,r(),lat]); } return out; })();
+const buildings=BUILDINGS_PX.map(([cx,cy,w,h,a])=>{ const c=pxToWorld([cx,cy]); return { x:c[0], y:c[1], w:w*M_PER_PX, h:h*M_PER_PX, ang:-(a*Math.PI/180)+ROT }; });
+const debris=(()=>{ const r=rng(3), out=[]; for (let i=0;i<70;i++){ const a=r()*Math.PI*2, v=2+r()*9; out.push({ vx:Math.cos(a)*v*0.7-3, vy:Math.sin(a)*v, size:0.08+r()*0.25, shade:r() }); } return out; })();
+
+const cv=document.getElementById('c'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const follow=$('follow'), paths=$('paths'), nightEl=$('night');
+let W=0, H=0, DPR=1, cam=null, scale=1;
+function resizeBird(){ DPR=window.devicePixelRatio||1; const r=$('birdBox').getBoundingClientRect(); W=r.width; H=r.height; cv.width=Math.max(1,Math.round(W*DPR)); cv.height=Math.max(1,Math.round(H*DPR)); }
+function camAt(t){
+  const sx=IMP.x-IMP0.x, sy=IMP.y-IMP0.y;
+  if (!follow.checked) return { cx:-50, cy:25, w:280 };
+  let i=0; while (i<CAM_KEYS.length-2 && CAM_KEYS[i+1][0]<t) i++;
+  const a=CAM_KEYS[i], b=CAM_KEYS[i+1], u=ease((t-a[0])/((b[0]-a[0])||1));
+  const shiftA = i>=2 ? 1 : 0, shiftB = i+1>=2 ? 1 : 0;   // the wide opening shot stays put; the zoomed shots follow the impact point
+  return { cx:lerp(a[1]+sx*shiftA,b[1]+sx*shiftB,u), cy:lerp(a[2]+sy*shiftA,b[2]+sy*shiftB,u), w:Math.exp(lerp(Math.log(a[3]),Math.log(b[3]),u)) };
+}
+// cam.rot turns the picture (0 = road left→right; −ROT = north up, used by the wide map view)
+function toScreen(x,y){ const c=Math.cos(cam.rot||0), s=Math.sin(cam.rot||0), dx=x-cam.cx, dy=y-cam.cy; return [W/2+(dx*c-dy*s)*scale, H/2-(dx*s+dy*c)*scale]; }
+function worldTransform(){ const c=Math.cos(cam.rot||0), s=Math.sin(cam.rot||0), k=DPR*scale;
+  ctx.setTransform(k*c,-k*s,-k*s,-k*c, DPR*(W/2-scale*(c*cam.cx-s*cam.cy)), DPR*(H/2+scale*(s*cam.cx+c*cam.cy))); }
+// wide = 0 (the animation's own camera) … 1 (the wide map). The centre moves in step with the zoom so the crash site stays in view.
+let wide=VIDEO?0:1, wideGoal=wide, wideAnim=false;
+function blendCam(a, k){
+  if (k<=0) return { ...a, rot:0 }; const b=WIDE_CAM, w=Math.exp(lerp(Math.log(a.w), Math.log(b.w), k)), f=(w-a.w)/(b.w-a.w);
+  return { cx:lerp(a.cx,b.cx,f), cy:lerp(a.cy,b.cy,f), w, rot:b.rot*k };
+}
+function screenTransform(){ ctx.setTransform(DPR,0,0,DPR,0,0); }
+function polyline(pts){ ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])); }
+const roadEdgeL=offsetLine(road, ROAD_W/2-0.25), roadEdgeR=offsetLine(road, -(ROAD_W/2-0.25)), railL=offsetLine(rail,0.72), railR=offsetLine(rail,-0.72);
+
+// OpenStreetMap layer: line widths are in screen pixels, with a floor in metres so roads never look thinner than they are
+const MAP_ROAD=[[3.2,'#e0c26a',8],[2.6,'#e0c26a',7],[2,'#d6d0c2',6],[1.5,'#bdb7aa',5],[1.1,'#a9a397',5]];   // px, colour, min m
+function mapRoadStyle(c){ const [px,col,minM]=MAP_ROAD[c]; ctx.strokeStyle=col; ctx.lineWidth=Math.max(minM, px/scale); }
+function drawMapLayer(){
+  if (!MAP || scale>6) return;
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.fillStyle='#2d4629'; ctx.fill(MAP.woods);
+  ctx.strokeStyle='#4f86a8'; ctx.lineWidth=Math.max(8, 2.4/scale); ctx.stroke(MAP.rivers);
+  ctx.strokeStyle='#8c8479'; ctx.lineWidth=Math.max(4, 1.6/scale); ctx.setLineDash([6/scale, 4/scale]); ctx.stroke(MAP.rail); ctx.setLineDash([]);
+  for (let c=4;c>=0;c--) { const [px,,minM]=MAP_ROAD[c]; ctx.strokeStyle='#1d2a1b'; ctx.lineWidth=Math.max(minM+2, (px+1.6)/scale); ctx.stroke(MAP.roads[c]); }
+  for (let c=4;c>=0;c--) { mapRoadStyle(c); ctx.stroke(MAP.roads[c]); }
+}
+function drawScenery(){
+  const R=cam.w*1.5; ctx.fillStyle='#3d5537'; ctx.fillRect(cam.cx-R,cam.cy-R,2*R,2*R);
+  if (scale>1) { ctx.strokeStyle='rgba(255,255,255,0.025)'; ctx.lineWidth=3;
+    for (let i=-60;i<60;i++){ ctx.beginPath(); ctx.moveTo(-400,i*8-200); ctx.lineTo(400,i*8+200); ctx.stroke(); } }
+  drawMapLayer();
+  const localA=Math.max(0,Math.min(1,(scale-0.7)/0.8));   // the hand-placed wood and trees fade out on the wide map (OSM's woods take over)
+  ctx.globalAlpha=localA; ctx.fillStyle='#1f3320'; polyline(woodPoly); ctx.closePath(); ctx.fill();
+  for (const [x,y,r,k] of trees){ ctx.fillStyle=k<0.33?'#2a4628':k<0.66?'#24402a':'#30502c'; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+  for (const [x,y,r,k] of shrubs){ ctx.fillStyle=k<0.5?'#3a5a33':'#456b3a'; ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill(); }
+  ctx.globalAlpha=1;
+  for (const b of buildings){ ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.ang); ctx.fillStyle='#7d7770'; ctx.fillRect(-b.w/2,-b.h/2,b.w,b.h); ctx.restore(); }
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  ctx.strokeStyle='#6a655c'; ctx.lineWidth=4.2; polyline(rail.pts); ctx.stroke();
+  if (scale>3) { ctx.strokeStyle='#4a3f35'; ctx.lineWidth=0.25; for (let s=0;s<rail.len;s+=0.7){ const a=along(rail,s,-1.2), b=along(rail,s,1.2); ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); } }
+  ctx.strokeStyle='#a7adb3'; ctx.lineWidth=0.12; polyline(railL); ctx.stroke(); polyline(railR); ctx.stroke();
+  ctx.strokeStyle='#5d6650'; ctx.lineWidth=ROAD_W+2.2; polyline(road.pts); ctx.stroke();
+  ctx.strokeStyle='#45484d'; ctx.lineWidth=ROAD_W; polyline(road.pts); ctx.stroke();
+  if (scale<1.6) { ctx.globalAlpha=Math.min(1,(1.6-scale)/0.8); mapRoadStyle(1); polyline(road.pts); ctx.stroke(); ctx.globalAlpha=1; }   // zoomed out: same style as the map's R752
+  ctx.strokeStyle='rgba(235,235,235,0.85)'; ctx.lineWidth=0.12; polyline(roadEdgeL); ctx.stroke(); polyline(roadEdgeR); ctx.stroke();
+  ctx.lineWidth=0.14; polyline(road.pts); ctx.stroke();   // continuous centre line, as on satellite imagery
+}
+function drawBeam(id,p,t){
+  if (t>=T_IMP) return; const v=VEH[id], reach=id==='lorry'?38:34;
+  ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.ang); ctx.globalCompositeOperation='lighter';
+  const g=ctx.createLinearGradient(v.L/2,0,v.L/2+reach,0); g.addColorStop(0,'rgba(255,240,190,0.42)'); g.addColorStop(0.5,'rgba(255,240,190,0.16)'); g.addColorStop(1,'rgba(255,240,190,0)');
+  ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(v.L/2,-v.W/2+0.2); ctx.lineTo(v.L/2+reach,-v.W/2-5); ctx.lineTo(v.L/2+reach,v.W/2+5); ctx.lineTo(v.L/2,v.W/2-0.2); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function carShape(v){ ctx.beginPath(); ctx.roundRect(-v.L/2,-v.W/2,v.L,v.W,Math.min(0.5,v.W*0.25)); }
+function drawVehicle(id,p,t){
+  const v=VEH[id]; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.ang);
+  ctx.fillStyle='rgba(0,0,0,0.35)'; ctx.save(); ctx.translate(0.25,-0.25); carShape(v); ctx.fill(); ctx.restore();
+  if (id==='lorry') {
+    ctx.fillStyle='#4d5662'; ctx.beginPath(); ctx.roundRect(v.L/2-2.2,-v.W/2,2.2,v.W,0.4); ctx.fill();
+    ctx.fillStyle=v.color; ctx.fillRect(-v.L/2,-v.W/2,v.L-2.4,v.W); ctx.strokeStyle='#3c444e'; ctx.lineWidth=0.1; ctx.strokeRect(-v.L/2,-v.W/2,v.L-2.4,v.W);
+    ctx.fillStyle='#9fd0ff55'; ctx.fillRect(v.L/2-0.6,-v.W/2+0.2,0.35,v.W-0.4);
+  } else {
+    ctx.fillStyle=v.color; carShape(v); ctx.fill(); ctx.strokeStyle=id==='white'?'#9aa0a8':'#11151b'; ctx.lineWidth=0.08; carShape(v); ctx.stroke();
+    ctx.fillStyle='#1b2a3a'; ctx.beginPath(); ctx.roundRect(v.L*0.06,-v.W/2+0.18,v.L*0.17,v.W-0.36,0.2); ctx.fill();
+    ctx.fillStyle=v.roof; ctx.fillRect(-v.L*0.28,-v.W/2+0.2,v.L*0.34,v.W-0.4);
+    ctx.fillStyle='#1b2a3a'; ctx.fillRect(-v.L*0.38,-v.W/2+0.22,v.L*0.09,v.W-0.44);
+    ctx.fillStyle='#fff6d0'; ctx.fillRect(v.L/2-0.12,-v.W/2+0.15,0.1,0.35); ctx.fillRect(v.L/2-0.12,v.W/2-0.5,0.1,0.35);
+    ctx.fillStyle='#b3121a'; ctx.fillRect(-v.L/2+0.02,-v.W/2+0.15,0.1,0.3); ctx.fillRect(-v.L/2+0.02,v.W/2-0.45,0.1,0.3);
+    if (t>=T_IMP) { ctx.fillStyle='#1a1a1a'; ctx.beginPath(); ctx.moveTo(v.L/2+0.05,-v.W/2-0.05); ctx.lineTo(v.L/2-1.5,-v.W/2-0.05); ctx.lineTo(v.L/2-0.9,-v.W/2+0.5); ctx.lineTo(v.L/2-0.3,0.2); ctx.lineTo(v.L/2+0.05,0.45); ctx.closePath(); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawPaths(t){
+  for (const id of ['you','white','lorry']) {
+    const pts=[]; for (let u=0; u<=t; u+=0.05) { const p=rawPose(id,u); pts.push([p.x,p.y]); }
+    if (pts.length<2) continue;
+    ctx.strokeStyle=id==='you'?'rgba(91,141,239,0.8)':id==='white'?'rgba(255,255,255,0.65)':'rgba(170,185,200,0.5)';
+    ctx.lineWidth=Math.max(0.12,1.6/scale); ctx.setLineDash([Math.max(0.5,6/scale),Math.max(0.4,4/scale)]); polyline(pts); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+// the moment your line of sight opens: a dashed sight line from your seat to the white car
+function drawSightLine(t){
+  if (t<FIRST_SEEN || t>=T_IMP) return; const e=eyePose(t), w=pose('white',t);
+  ctx.strokeStyle='rgba(255,214,90,0.8)'; ctx.lineWidth=Math.max(0.1,1.4/scale); ctx.setLineDash([Math.max(0.4,4/scale),Math.max(0.4,3/scale)]);
+  ctx.beginPath(); ctx.moveTo(e.x,e.y); ctx.lineTo(w.x,w.y); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawImpactFx(t){
+  const dt=t-T_IMP; if (dt<0) return; const cx=IMP.x, cy=IMP.y+1.4;
+  const r=Math.min(1,dt/1.5)*3.2; ctx.fillStyle='rgba(196,160,120,0.35)'; ctx.beginPath(); ctx.ellipse(cx-2.5,cy,r*1.4,r*0.8,IMP.ang,0,Math.PI*2); ctx.fill();
+  for (const d of debris){ const k=Math.min(dt,1.1), tr=(1-Math.exp(-2.6*k))/2.6; ctx.fillStyle=d.shade<0.5?'#202226':'#b9c2cc'; ctx.fillRect(cx+d.vx*tr-d.size/2, cy+d.vy*tr*0.6-d.size/2, d.size, d.size); }
+  if (dt<0.35) { const a=1-dt/0.35, g=ctx.createRadialGradient(cx,cy,0,cx,cy,9); g.addColorStop(0,`rgba(255,240,200,${0.9*a})`); g.addColorStop(1,'rgba(255,200,120,0)'); ctx.fillStyle=g; ctx.beginPath(); ctx.arc(cx,cy,9,0,Math.PI*2); ctx.fill(); }
+}
+function label(text,x,y,color){ const [sx,sy]=toScreen(x,y); ctx.font=`600 ${W<460?11:13}px -apple-system, sans-serif`; const w=ctx.measureText(text).width+12;
+  ctx.fillStyle='rgba(10,12,16,0.8)'; ctx.beginPath(); ctx.roundRect(sx-w/2,sy-30,w,20,5); ctx.fill(); ctx.fillStyle=color; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(text,sx,sy-20); }
+function screenText(text,x,y,o={}){ ctx.font=o.font||'600 14px -apple-system, sans-serif'; ctx.textAlign=o.align||'left'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(10,12,16,0.7)'; const w=ctx.measureText(text).width, ox=ctx.textAlign==='center'?-w/2:ctx.textAlign==='right'?-w:0; ctx.fillRect(x+ox-7,y-12,w+14,24); ctx.fillStyle=o.color||'#e9ecf1'; ctx.fillText(text,x,y); }
+function haloText(text,x,y,font,color,align='center'){ ctx.font=font; ctx.textAlign=align; ctx.textBaseline='middle'; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle='rgba(10,12,16,0.85)'; ctx.strokeText(text,x,y); ctx.fillStyle=color; ctx.fillText(text,x,y); }
+function drawWideLabels(k){
+  if (!MAP) return; ctx.save(); ctx.globalAlpha=k;
+  const F='-apple-system, sans-serif', z=VIDEO?1.7:1, fs=n=>Math.round(n*z)+'px', inView=(x,y,m=24)=>x>m && x<W-m && y>m && y<H-m;
+  for (const r of MAP.refs) { const [sx,sy]=toScreen(r.x,r.y); if (!inView(sx,sy,40) || Math.hypot(r.x,r.y)<250) continue;
+    ctx.font=`700 ${fs(11)} ${F}`; const w=ctx.measureText(r.ref).width+10*z; ctx.fillStyle='#e0c26a'; ctx.beginPath(); ctx.roundRect(sx-w/2,sy-9*z,w,18*z,4); ctx.fill();
+    ctx.fillStyle='#1d1d1d'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(r.ref,sx,sy+0.5); }
+  for (const p of MAP.places) { const [sx,sy]=toScreen(p.x,p.y); if (!inView(sx,sy)) continue;
+    if (p.kind==='town') haloText(p.name, sx, sy, `800 ${fs(W<460?16:22)} ${F}`, '#ffffff');
+    else if (p.kind==='village' || p.kind==='hamlet' || p.kind==='suburb') haloText(p.name, sx, sy, `600 ${fs(W<460?11:14)} ${F}`, '#e9ecf1');
+    else if (W>=460 && !VIDEO && scale>0.25) haloText(p.name, sx, sy, `italic 500 11px ${F}`, '#aeb8c6'); }
+  // the crash site (where your car ended up, as marked on Street View)
+  const [px,py]=toScreen(REST[0],REST[1]); ctx.save(); ctx.translate(px,py); ctx.scale(z,z); ctx.translate(-px,-py); ctx.fillStyle='#EB1F1F'; ctx.strokeStyle='#fff'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.moveTo(px,py); ctx.bezierCurveTo(px-4,py-10,px-11,py-14,px-11,py-22); ctx.arc(px,py-22,11,Math.PI,0); ctx.bezierCurveTo(px+11,py-14,px+4,py-10,px,py); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(px,py-22,4,0,Math.PI*2); ctx.fill(); ctx.restore();
+  haloText(VIDEO?'Where it happened':'Crash site (where your car stopped)', px+16*z, py-30*z, `700 ${fs(W<460?12:15)} ${F}`, '#ff8a8a', 'left');
+  if (W>=460) haloText('R752, the straight after the hairpin', px+16*z, py-12*z, `500 ${fs(12)} ${F}`, '#e9ecf1', 'left');
+  haloText('Map data © OpenStreetMap contributors', W-(VIDEO?16:84), H-(VIDEO?20:12), `500 ${fs(10)} ${F}`, '#c9d1dc', 'right');
+  // Glenealy is off the picture: point at it from the edge
+  const [gx,gy]=toScreen(GLENEALY.x,GLENEALY.y);
+  if (!inView(gx,gy)) { const dx=gx-W/2||1e-9, dy=gy-H/2||1e-9, top=W<460?40:96,   // keep clear of the scale bar
+    f=Math.min((dx>0?W-16-W/2:16-W/2)/dx, (dy>0?H-40-H/2:top-H/2)/dy), ex=W/2+dx*f, ey=Math.max(H/2+dy*f, Math.min(H-40, py+30*z));
+    const arrows=['→','↘','↓','↙','←','↖','↑','↗'], a=arrows[((Math.round(Math.atan2(dy,dx)/(Math.PI/4))%8)+8)%8], km=Math.round(Math.hypot(GLENEALY.x,GLENEALY.y)/1000);
+    screenText(`Glenealy · Wicklow ${km} km ${a}`, ex, ey, { align: ex>W/2?'right':'left', font:`600 ${fs(W<460?11:13)} ${F}` }); }
+  ctx.restore();
+}
+function drawBirdOverlay(t){
+  const compact=W<460, k=ease(wide), near=1-k;
+  if (k>0.01) drawWideLabels(k);
+  if (!compact) {
+    ctx.globalAlpha=near;
+    const a=along(road,25,0), g=along(road,road.len-60,0), [rx,ry]=toScreen(a.x,a.y), [gx,gy]=toScreen(g.x,g.y);
+    const cX=x=>Math.max(90,Math.min(W-90,x)), cY=y=>Math.max(50,Math.min(H-80,y));
+    screenText('↖ to Rathdrum', cX(rx), cY(ry), {align:'center'}); screenText('to Glenealy / Wicklow →', cX(gx), cY(gy), {align:'center'});
+    const bank=toScreen(IMP.x+30,IMP.y+22), rl=along(rail,rail.len*0.55,0), rs=toScreen(rl.x,rl.y);
+    if (bank[1]>40) screenText('wooded bank', bank[0], bank[1], {color:'#9fc79a', font:'500 12px -apple-system, sans-serif', align:'center'});
+    if (rs[1]<H-60 && rs[0]<W-60 && rs[0]>60) screenText('railway line', rs[0], rs[1]+16, {color:'#c9c3b8', font:'500 12px -apple-system, sans-serif', align:'center'});
+    ctx.globalAlpha=1;
+    const ca=Math.PI/2+ROT+(cam.rot||0); ctx.save(); ctx.translate(VIDEO?46:W-46, VIDEO?H-110:H-56); ctx.fillStyle='rgba(10,12,16,0.7)'; ctx.beginPath(); ctx.arc(0,0,24,0,Math.PI*2); ctx.fill(); ctx.rotate(-ca+Math.PI/2);
+    ctx.fillStyle='#EB1F1F'; ctx.beginPath(); ctx.moveTo(0,-17); ctx.lineTo(6,2); ctx.lineTo(-6,2); ctx.closePath(); ctx.fill(); ctx.fillStyle='#ccc'; ctx.beginPath(); ctx.moveTo(0,17); ctx.lineTo(6,2); ctx.lineTo(-6,2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.font='700 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('N',0,-9); ctx.restore();
+    const m=scale>12?5:scale>5?10:scale>2?25:scale>0.8?50:scale>0.3?200:scale>0.12?500:1000, px=m*scale, bx=VIDEO?16:W-px-70, by=VIDEO?H-64:46; ctx.fillStyle='rgba(10,12,16,0.7)'; ctx.fillRect(bx,by,px+56,24);
+    ctx.fillStyle='#fff'; ctx.fillRect(bx+8,by+10,px,4); ctx.font='600 12px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(m>=1000?`${m/1000} km`:`${m} m`, bx+14+px, by+12);
+  }
+  ctx.globalAlpha=Math.max(0,1-k*2.5);
+  if (t<T_IMP) { const p=along(road,S_IMP,LANE), [ix,iy]=toScreen(p.x,p.y), k=Math.max(5,Math.min(12,scale*1.2)); ctx.strokeStyle='#EB1F1F'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(ix-k,iy-k); ctx.lineTo(ix+k,iy+k); ctx.moveTo(ix+k,iy-k); ctx.lineTo(ix-k,iy+k); ctx.stroke(); }
+  for (const id of ['lorry','white','you']) { const p=pose(id,t); label(VEH[id].label, p.x, p.y+(id==='lorry'?1.4:1.1), id==='you'?'#8fb2ff':'#fff'); }
+  ctx.globalAlpha=1;
+  if (compact) { ctx.font='600 11px -apple-system, sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillStyle='rgba(10,12,16,0.75)'; ctx.fillRect(6,6,74,18); ctx.fillStyle='#cfd8e6'; ctx.fillText("Bird's-eye", 12, 15); }
+}
+function drawStamp(c, w, h){
+  c.save(); c.translate(w/2,h/2); c.rotate(-0.32); c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='rgba(255,255,255,0.075)';
+  c.font=`800 ${Math.round(Math.max(14,w*0.04))}px -apple-system, sans-serif`; c.fillText('MY UNDERSTANDING · NOT OFFICIAL',0,0);
+  c.font=`600 ${Math.round(Math.max(9,w*0.016))}px -apple-system, sans-serif`; c.fillText(VIDEO ? "My own account, for friends and family · not evidence · investigation ongoing" : "Driver's own recollection · investigation ongoing",0,Math.max(16,w*0.035)); c.restore();
+}
+function drawBird(t){
+  if (!W) return; cam=blendCam(camAt(t), ease(wide)); document.body.classList.toggle('mapwide', wide>0.4);
+  const narrow=Math.sqrt(Math.min(1, (W/H)/(16/9))); cam={...cam, w:cam.w*(wide>0?lerp(narrow,Math.max(narrow,0.8),ease(wide)):narrow)};   // narrower boxes (side by side, phone) zoom in a little
+  scale=W/cam.w;
+  const sh=(t>T_IMP && t<T_IMP+0.3 && !wide) ? (1-(t-T_IMP)/0.3)*0.25 : 0; cam={...cam, cx:cam.cx+Math.sin(t*90)*sh, cy:cam.cy+Math.cos(t*77)*sh};
+  screenTransform(); ctx.clearRect(0,0,W,H); worldTransform();
+  drawScenery();
+  if (nightEl.checked) { const R=cam.w*1.5; ctx.fillStyle=`rgba(3,6,18,${0.62*(1-0.7*ease(wide))})`; ctx.fillRect(cam.cx-R,cam.cy-R,2*R,2*R); }
+  for (const id of ['lorry','white','you']) drawBeam(id,pose(id,t),t);
+  if (paths.checked) drawPaths(t);
+  drawSightLine(t); drawImpactFx(t);
+  for (const id of ['lorry','white','you']) drawVehicle(id,pose(id,t),t);
+  screenTransform(); drawBirdOverlay(t); drawStamp(ctx,W,H);
+}
+
+// ===========================================================================
+// 4. Driver's-seat view (3D, three.js). World (x, y) → three (x, up, −y).
+// ===========================================================================
+let three=null;
+function glowTexture(){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'), r=g.createRadialGradient(64,64,0,64,64,64);
+  r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(0.12,'rgba(255,250,230,0.9)'); r.addColorStop(0.35,'rgba(255,235,190,0.25)'); r.addColorStop(1,'rgba(255,230,180,0)'); g.fillStyle=r; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); }
+function ribbon(path, latA, latB, y, mat){
+  const pos=[], idx=[];
+  for (let i=0;i<path.pts.length;i++){ const a=along(path,path.s[i],latA), b=along(path,path.s[i],latB); pos.push(a.x,y,-a.y, b.x,y,-b.y); if (i) { const k=i*2; idx.push(k-2,k-1,k, k-1,k+1,k); } }
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals();
+  const n=g.attributes.normal; for (let i=0;i<n.count;i++) n.setXYZ(i,0,1,0);   // flat ground: normals straight up
+  mat.side=THREE.DoubleSide; mat.polygonOffset=true; mat.polygonOffsetFactor=-y*100; mat.polygonOffsetUnits=-y*100;   // visible from above; layered ribbons don't flicker
+  return new THREE.Mesh(g, mat);
+}
+function wall(points, h, mat){
+  const pos=[], idx=[]; points.forEach((p,i)=>{ pos.push(p[0],0,-p[1], p[0],h,-p[1]); if (i) { const k=i*2; idx.push(k-2,k,k-1, k-1,k,k+1); } });
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, mat);
+}
+function boxMesh(l,h,w,color,x,y,z,emissive){ const m=new THREE.Mesh(new THREE.BoxGeometry(l,h,w), new THREE.MeshLambertMaterial({ color, emissive:emissive||0x000000 })); m.position.set(x,y,z); return m; }
+function addHeadlights(group, x, z, y, strength, tex, lampColor=0xfff2d0){
+  const out={ spots:[], glows:[] };
+  for (const sz of [-z, z]) {
+    const spot=new THREE.SpotLight(0xfff0d0, strength, 0, 0.42, 0.65, 2); spot.position.set(x, y, sz);
+    const tgt=new THREE.Object3D(); tgt.position.set(x+25, 0, sz*1.6); group.add(tgt); spot.target=tgt; group.add(spot); out.spots.push(spot);
+    const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, color:lampColor, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false })); glow.position.set(x+0.05, y, sz); group.add(glow); out.glows.push(glow);
+  }
+  return out;
+}
+function makeCar3D(v, color, tex, lights){
+  const g=new THREE.Group(), L=v.L, Wd=v.W;
+  // v.suv: small crossover (Renault Captur, 1.58 m tall): higher body and roof, bigger wheels, black lower cladding
+  const k=v.suv ? { bodyH:0.80, bodyY:0.78, cabL:0.56, cabH:0.58, cabY:1.47, wsY:1.44, wheelR:0.36, lampY:0.86 }
+                : { bodyH:0.72, bodyY:0.62, cabL:0.52, cabH:0.55, cabY:1.25, wsY:1.22, wheelR:0.33, lampY:0.72 };
+  g.add(boxMesh(L, k.bodyH, Wd, color, 0, k.bodyY, 0));
+  g.add(boxMesh(L*k.cabL, k.cabH, Wd*0.86, color, -L*0.06, k.cabY, 0));
+  g.add(boxMesh(0.05, 0.44, Wd*0.8, 0x0b1018, L*0.2+0.03, k.wsY, 0));            // windscreen
+  if (v.suv) g.add(boxMesh(L*1.005, 0.2, Wd*1.01, 0x1d2024, 0, k.bodyY-k.bodyH/2+0.1, 0));   // black lower cladding
+  for (const [wx,wz] of [[L*0.32,Wd/2],[L*0.32,-Wd/2],[-L*0.32,Wd/2],[-L*0.32,-Wd/2]]) { const w=new THREE.Mesh(new THREE.CylinderGeometry(k.wheelR,k.wheelR,0.24,14), new THREE.MeshLambertMaterial({ color:0x111111 })); w.rotation.x=Math.PI/2; w.position.set(wx,k.wheelR,wz*0.92); g.add(w); }
+  g.add(boxMesh(0.06,0.12,0.32,0xffffff,L/2,k.lampY+0.06,Wd/2-0.3,0xfff4d8)); g.add(boxMesh(0.06,0.12,0.32,0xffffff,L/2,k.lampY+0.06,-Wd/2+0.3,0xfff4d8));
+  g.userData.lights = lights ? addHeadlights(g, L/2, 0.62, k.lampY, 2200, tex) : null;
+  return g;
+}
+function makeLorry3D(L, tex){
+  const g=new THREE.Group(), Wd=2.5, cab=2.2;
+  g.add(boxMesh(cab, 2.9, Wd, 0x5b6470, L/2-cab/2, 1.75, 0));
+  g.add(boxMesh(0.06, 1.0, Wd*0.86, 0x0b1018, L/2+0.01, 2.4, 0));
+  g.add(boxMesh(L-cab-0.2, 3.3, Wd, 0x7d8a99, -cab/2-0.1, 2.05, 0));
+  for (const wx of [L/2-1.2, -L/2+1.4]) for (const wz of [Wd/2, -Wd/2]) { const w=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,0.32,14), new THREE.MeshLambertMaterial({ color:0x111111 })); w.rotation.x=Math.PI/2; w.position.set(wx,0.5,wz*0.92); g.add(w); }
+  g.userData.lights=addHeadlights(g, L/2, 0.95, 0.95, 2600, tex);
+  for (const sz of [-1.15, 1.15]) { const m=new THREE.Sprite(new THREE.SpriteMaterial({ map:tex, color:0xffa040, blending:THREE.AdditiveBlending, depthWrite:false, transparent:true, fog:false })); m.position.set(L/2+0.05, 3.15, sz); m.scale.set(0.35,0.35,1); g.add(m); g.userData.lights.glows.push(m); m.userData.marker=true; }
+  return g;
+}
+function init3D(){
+  const canvas=$('c3'); const renderer=new THREE.WebGLRenderer({ canvas, antialias:true, preserveDrawingBuffer:VIDEO });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+  const scene=new THREE.Scene(); scene.background=new THREE.Color(0x05070d); scene.fog=new THREE.FogExp2(0x05070d, 0.011);
+  const camera=new THREE.PerspectiveCamera(42, 16/9, 0.1, 900);
+  scene.add(new THREE.HemisphereLight(0x2a3555, 0x0a0f0a, 0.9));
+  const tex=glowTexture();
+  // ground, verges, road, markings
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(2000,2000), new THREE.MeshLambertMaterial({ color:0x1e2b1b })); ground.rotation.x=-Math.PI/2; scene.add(ground);
+  scene.add(ribbon(road, -(ROAD_W/2+1.4), ROAD_W/2+1.4, 0.01, new THREE.MeshLambertMaterial({ color:0x2e3a29 })));
+  scene.add(ribbon(road, -ROAD_W/2, ROAD_W/2, 0.02, new THREE.MeshLambertMaterial({ color:0x5d5f64 })));
+  const paint=new THREE.MeshLambertMaterial({ color:0xffffff, emissive:0x1c1c1c });
+  for (const lat of [ROAD_W/2-0.25, -(ROAD_W/2-0.25), 0]) scene.add(ribbon(road, lat-0.07, lat+0.07, 0.03, paint));
+  // hedge and trees on the bank side (this is what blocks your view round the bend)
+  const leaf=new THREE.MeshLambertMaterial({ color:0x1d3a1c, side:THREE.DoubleSide });
+  scene.add(wall(hedgeLine, 2.6, leaf));
+  const distToRoad=(x,y)=>{ let d=1e9; for (let i=0;i<road.pts.length;i+=2){ const p=road.pts[i], dd=(p[0]-x)**2+(p[1]-y)**2; if (dd<d) d=dd; } return Math.sqrt(d); };
+  const r=rng(21), treeList=trees.filter(([x,y,rad])=>r()<0.6 && distToRoad(x,y) > HEDGE_LAT+rad*1.1+0.8);
+  const cone=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,7), new THREE.MeshLambertMaterial({ color:0x132516 }), treeList.length);
+  const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=new THREE.Vector3(), ps=new THREE.Vector3();
+  treeList.forEach(([x,y,rad,k],i)=>{ const h=8+k*9; ps.set(x, 1.8+h/2, -y); sc.set(rad*1.1, h, rad*1.1); m4.compose(ps,q,sc); cone.setMatrixAt(i,m4); }); scene.add(cone);
+  const shrubList=shrubs.filter(([x,y,rad,k,lat])=>-lat-rad > ROAD_W/2+1.6);
+  const bush=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6), new THREE.MeshLambertMaterial({ color:0x22391f }), shrubList.length);
+  shrubList.forEach(([x,y,rad],i)=>{ ps.set(x, rad*0.6, -y); sc.set(rad, rad*0.9, rad); m4.compose(ps,q,sc); bush.setMatrixAt(i,m4); }); scene.add(bush);
+  for (const b of buildings) { const m=boxMesh(b.w,6,b.h,0x5a5650,0,3,0); m.position.set(b.x,3,-b.y); m.rotation.y=b.ang; scene.add(m); }
+  // vehicles
+  const you=makeCar3D({ ...VEH.you, suv:true }, 0x3a4250, tex, false); you.userData.lights=addHeadlights(you, VEH.you.L/2, 0.62, 0.68, 5200, tex); scene.add(you);   // Ioniq 5, 1.6 m tall
+  const white=makeCar3D(VEH.white, 0xf1f1f1, tex, true); scene.add(white);
+  const mirror={ renderer:new THREE.WebGLRenderer({ canvas:$('c3m'), antialias:true, preserveDrawingBuffer:VIDEO }), camera:new THREE.PerspectiveCamera(34, 0.5, 0.1, 400) };
+  mirror.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
+  three={ renderer, scene, camera, mirror, tex, you, white, lorry:null, overlay:$('c3o') };
+  rebuildLorry3D();
+}
+function rebuildLorry3D(){ if (!three) return; if (three.lorry) three.scene.remove(three.lorry); three.lorry=makeLorry3D(VEH.lorry.L, three.tex); three.scene.add(three.lorry); }
+function place3D(obj, p){ obj.position.set(p.x, 0, -p.y); obj.rotation.y=p.ang; }
+function resize3D(){ if (!three) return; const r=$('povBox').getBoundingClientRect(); if (!r.width) return; three.renderer.setSize(r.width, r.height, false); three.camera.aspect=r.width/r.height; three.fovFor=null;
+  const o=three.overlay, d=window.devicePixelRatio||1; o.width=Math.round(r.width*d); o.height=Math.round(r.height*d); three.ow=r.width; three.oh=r.height; }
+function drawPov(t){
+  if (!three || $('povBox').classList.contains('off')) return;
+  if (!three.ow) resize3D(); if (!three.ow) return;
+  const { renderer, scene, camera, mirror, you, white, lorry } = three, before=t<T_IMP, S=SEATS[SEAT];
+  place3D(you, pose('you',t)); place3D(white, pose('white',t)); place3D(lorry, pose('lorry',t));
+  const veh={ you, white, lorry };
+  for (const [id,v] of Object.entries(veh)) {
+    const lit = id==='lorry' || before, own = id===SEAT;          // the cars' lights go out at the impact; the lorry's stay on
+    v.userData.lights.spots.forEach(s=>s.visible=lit); v.userData.lights.glows.forEach(g=>g.visible=lit && !own);
+    v.children.forEach(m=>{ if (m.isMesh) m.visible=!own; });     // don't draw the body you're sitting in
+  }
+  if (three.fovFor!==SEAT) { camera.fov=2*Math.atan(Math.tan(S.half*Math.PI/180)/camera.aspect)*180/Math.PI; camera.updateProjectionMatrix(); three.fovFor=SEAT; }
+  // the cars' drivers' views end at the impact (airbags); the lorry driver's goes on
+  const tv = SEAT==='lorry' ? t : Math.min(t, T_IMP-0.001), e=eyeOf(SEAT, tv); camera.position.set(e.x, e.h, -e.y);
+  const sh=(t>=T_IMP && SEAT!=='lorry') ? Math.max(0,1-(t-T_IMP)/0.3)*0.05 : 0;
+  camera.lookAt(e.x+Math.cos(e.ang)*20+Math.sin(t*80)*sh*20, e.h-0.2+Math.cos(t*70)*sh*10, -(e.y+Math.sin(e.ang)*20));
+  // glare grows with distance so far lights read as points of light, near ones dazzle
+  for (const [id,v] of Object.entries(veh)) if (id!==SEAT) for (const g of v.userData.lights.glows) { const wp=g.getWorldPosition(new THREE.Vector3()), d=wp.distanceTo(camera.position);
+    const s=g.userData.marker ? Math.max(0.25, d*0.012) : Math.min(6, 0.6 + d*0.02 + 25/Math.max(d,1)); g.scale.set(s,s,1); }
+  renderer.render(scene, camera);
+  // lorry driver: the crash happens beside and behind the cab, so they'd see it in the big right-hand mirror
+  const mc=$('c3m'); mc.style.display = SEAT==='lorry' ? 'block' : 'none';
+  if (SEAT==='lorry') {
+    const mw=Math.round(three.ow*0.2), mh=Math.round(three.oh*0.44);
+    if (mirror.w!==mw || mirror.h!==mh) { mirror.renderer.setSize(mw, mh, false); mirror.camera.aspect=mw/mh; mirror.camera.updateProjectionMatrix(); mirror.w=mw; mirror.h=mh; }
+    const p=pose('lorry',t), c=Math.cos(p.ang), s=Math.sin(p.ang), f=VEH.lorry.L/2-0.2, r=VEH.lorry.W/2+0.35;   // mirror arm out from the cab's right front corner
+    const mx=p.x+c*f+s*r, my=p.y+s*f-c*r, a=p.ang+Math.PI+0.1;                                                 // looking back along the lorry's right side
+    mirror.camera.position.set(mx, 2.3, -my); mirror.camera.lookAt(mx+Math.cos(a)*20, 1.2, -(my+Math.sin(a)*20));
+    lorry.children.forEach(m=>{ if (m.isMesh) m.visible=true; }); mirror.renderer.render(scene, mirror.camera); lorry.children.forEach(m=>{ if (m.isMesh) m.visible=false; });   // a real mirror shows the lorry's own side
+  }
+  drawPovOverlay(t);
+}
+function drawPovOverlay(t){
+  const o=three.overlay, c=o.getContext('2d'), d=window.devicePixelRatio||1, w=three.ow, h=three.oh; c.setTransform(d,0,0,d,0,0); c.clearRect(0,0,w,h);
+  const small=w<460;
+  if (t>=T_IMP && SEAT!=='lorry') { const k=Math.max(0,1-(t-T_IMP)/0.35); c.fillStyle='#000'; c.fillRect(0,0,w,h); if (k>0) { c.fillStyle=`rgba(255,250,235,${k})`; c.fillRect(0,0,w,h); }
+    c.font=`800 ${small?20:38}px -apple-system, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='#EB1F1F'; c.fillText('IMPACT', w/2, h/2);
+    if (t>T_IMP+0.6) { c.font=`600 ${small?11:15}px -apple-system, sans-serif`; c.fillStyle='#9aa3af'; c.fillText(SEAT==='you' && !VIDEO ? '(your view ends here: airbags)' : "(the driver's view ends here: airbags)", w/2, h/2+(small?20:34)); } }
+  else if (SEAT==='lorry') {
+    // high cab: flat dashboard, thick pillars both sides, big mirror outside on the right, large flat wheel
+    c.fillStyle='#030405';
+    c.fillRect(0,0,w*0.05,h); c.fillRect(w*0.95,0,w*0.05,h); c.fillRect(0,0,w,h*0.05);
+    c.fillRect(0,h*0.86,w,h*0.14);
+    c.strokeStyle='#050608'; c.lineWidth=w*0.03; c.beginPath(); c.ellipse(w*0.66,h*1.12,w*0.2,h*0.2,0,Math.PI*1.05,Math.PI*1.95); c.stroke();
+    { const x=w*0.788, y=h*0.16, mw=w*0.2, mh=h*0.44; c.strokeStyle='#15181d'; c.lineWidth=5; c.beginPath(); c.roundRect(x-2,y-2,mw+4,mh+4,8); c.stroke();
+      c.font=`600 ${small?10:11}px -apple-system, sans-serif`; c.textAlign='center'; c.textBaseline='middle'; c.fillStyle='rgba(10,12,16,0.8)'; c.fillRect(x, y+mh+4, mw, 16); c.fillStyle='#cfd8e6'; c.fillText('Right mirror', x+mw/2, y+mh+12); }
+  }
+  else {
+    // windscreen frame: right A-pillar (you sit on the right), mirror, dashboard with the cluster glow, steering wheel
+    c.fillStyle='#030405';
+    c.beginPath(); c.moveTo(w*0.86,0); c.lineTo(w,0); c.lineTo(w,h*0.72); c.lineTo(w*0.97,h*0.72); c.closePath(); c.fill();
+    c.beginPath(); c.roundRect(w*0.2,h*0.02,w*0.16,h*0.08,6); c.fill();
+    c.beginPath(); c.moveTo(0,h*0.80); c.quadraticCurveTo(w/2,h*0.70,w,h*0.80); c.lineTo(w,h); c.lineTo(0,h); c.closePath(); c.fill();
+    const cg=c.createLinearGradient(0,h*0.8,0,h); cg.addColorStop(0,'rgba(60,120,255,0.07)'); cg.addColorStop(1,'rgba(60,120,255,0)'); c.fillStyle=cg; c.beginPath(); c.roundRect(w*0.4,h*0.795,w*0.2,h*0.08,8); c.fill();
+    c.strokeStyle='#050608'; c.lineWidth=w*0.032; c.beginPath(); c.ellipse(w/2,h*1.1,w*0.2,h*0.32,0,Math.PI*1.07,Math.PI*1.93); c.stroke();
+  }
+  if (!(VIDEO && povBox.classList.contains('main'))) {
+  c.font=`600 ${small?11:12}px -apple-system, sans-serif`; c.textAlign='left'; c.textBaseline='middle'; const lab=SEATS[SEAT].label(), lw=c.measureText(lab).width+12;
+  c.fillStyle='rgba(10,12,16,0.75)'; c.fillRect(6,6,lw,18); c.fillStyle='#cfd8e6'; c.fillText(lab, 12, 15); }
+  drawStamp(c, w, h);
+}
+
+// ===========================================================================
+// 5. Views, playback, settings
+// ===========================================================================
+const birdBox=$('birdBox'), povBox=$('povBox'), mainSel=$('mainView'), pipOn=$('pipOn');
+function applyViews(){
+  if (mainSel.value==='split') { birdBox.className='view left'; povBox.className='view right'; birdBox.title=povBox.title=''; pipOn.disabled=true; }
+  else {
+    const driverMain=mainSel.value==='driver', main=driverMain?povBox:birdBox, small=driverMain?birdBox:povBox;
+    main.className='view main'; small.className='view pip'+(pipOn.checked?'':' off'); small.title='Click to swap views (V)'; main.title=''; pipOn.disabled=false;
+  }
+  resizeBird(); resize3D(); draw();
+}
+function swapViews(){ mainSel.value = { bird:'driver', driver:'split', split:'bird' }[mainSel.value]; applyViews(); }
+birdBox.onclick=()=>{ if (birdBox.classList.contains('pip')) swapViews(); };
+povBox.onclick=()=>{ if (povBox.classList.contains('pip')) swapViews(); };
+mainSel.onchange=applyViews; pipOn.onchange=applyViews;
+const seatSel=$('seat'); seatSel.onchange=()=>{ SEAT=seatSel.value; draw(); };
+function cycleSeat(){ seatSel.value={ you:'white', white:'lorry', lorry:'you' }[seatSel.value]; seatSel.onchange(); }
+
+const capEl=$('caption'), clockEl=$('clock'), playBtn=$('play'), scrub=$('scrub'), speedSel=$('speed');
+let T=0, playing=false, last=0;
+function draw(){
+  if (!IMP) return;
+  drawBird(T); drawPov(T);
+  let beat=BEATS[0]; for (const b of BEATS) if (T>=b.t && (!b.cond||b.cond())) beat=b;
+  if (wide>0.5) { capEl.innerHTML=say('Where it happened: the R752 just outside Rathdrum, Co. Wicklow, on the straight after the hairpin, driving towards Glenealy. Press ▶ Play to zoom in.',
+    'Where it happened: the R752 just outside Rathdrum, Co. Wicklow, on the straight after the hairpin. I was driving towards Glenealy.'); clockEl.textContent=''; scrub.value=Math.round(T/T_END*1000); return; }
+  capEl.innerHTML=beat.text+(beat.guess?`<span class="tag">${beat.guess===true?(VIDEO?'estimated':'to confirm'):beat.guess}</span>`:'');
+  clockEl.textContent=`${T<T_IMP?'impact in':'after impact'} ${Math.abs(T-T_IMP).toFixed(1)} s`;
+  scrub.value=Math.round(T/T_END*1000);
+}
+function setPlaying(p){ playing=p; playBtn.textContent=p?'⏸ Pause':'▶ Play'; if (p) { if (wide>0) setWide(0); if (T>=T_END) T=0; last=performance.now(); requestAnimationFrame(tick); } }
+// while the map is zooming in, the clock waits
+function tick(now){ if (!playing) return; if (!wide) T=Math.min(T_END, T+(now-last)/1000*parseFloat(speedSel.value)); last=now; draw(); if (T>=T_END) setPlaying(false); else requestAnimationFrame(tick); }
+function seek(t){ T=Math.max(0,Math.min(T_END,t)); draw(); }
+// zoom between the animation and the wide map (2.2 s each way)
+const whereBtn=$('where');
+function setWide(goal){
+  wideGoal=goal; whereBtn.classList.toggle('on', goal>0);
+  if (goal>0 && mainSel.value==='driver') { mainSel.value='bird'; applyViews(); }
+  if (wideAnim) return; wideAnim=true; let l=performance.now();
+  const step=now=>{ const d=(now-l)/1000/2.2; l=now; wide=wideGoal>wide?Math.min(wideGoal,wide+d):Math.max(wideGoal,wide-d);
+    if (!playing) draw(); if (wide!==wideGoal) requestAnimationFrame(step); else wideAnim=false; };
+  requestAnimationFrame(step);
+}
+whereBtn.onclick=()=>{ if (wideGoal>0) setWide(0); else { setPlaying(false); setWide(1); } };
+whereBtn.classList.toggle('on', wide>0);
+playBtn.onclick=()=>setPlaying(!playing);
+$('restart').onclick=()=>{ seek(0); setPlaying(true); };
+$('slowmo').onclick=()=>{ speedSel.value='0.25'; seek(Math.max(0, Math.min(FIRST_SEEN, T_IMP-P.outFor)-1)); setPlaying(true); };
+scrub.oninput=()=>{ setPlaying(false); if (wideGoal>0) setWide(0); seek(scrub.value/1000*T_END); };
+follow.onchange=paths.onchange=nightEl.onchange=draw;
+const swerveEl=$('swerve'); swerveEl.onchange=()=>{ SWERVE=swerveEl.checked; rebuild(); draw(); }; SWERVE=swerveEl.checked;
+const ipedalEl=$('ipedal'); ipedalEl.onchange=()=>{ IPEDAL=ipedalEl.checked; rebuild(); syncParamLabels(); draw(); }; IPEDAL=ipedalEl.checked;
+
+// full screen
+const player=$('player');
+$('fullscreen').onclick=()=>{ if (document.fullscreenElement) document.exitFullscreen(); else player.requestFullscreen?.(); };
+document.addEventListener('fullscreenchange', ()=>{ $('fullscreen').classList.toggle('on', !!document.fullscreenElement); fitPlayer(); });
+
+// settings panel
+const panel=$('panel');
+function setPanel(open){ panel.classList.toggle('open', open); $('versions').classList.toggle('on', open); document.body.classList.toggle('docked', open); fitPlayer(); }
+$('versions').onclick=()=>setPanel(!panel.classList.contains('open'));
+$('closePanel').onclick=()=>setPanel(false);
+const paramsEl=$('params');
+for (const p of PARAM_SPEC) {
+  const div=document.createElement('div'); div.className='param';
+  div.innerHTML=`<div class="row"><span>${p.label}</span><span class="val" id="v_${p.key}"></span></div><input type="range" id="p_${p.key}" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.def}">`;
+  paramsEl.appendChild(div);
+  const input=div.querySelector('input');
+  input.oninput=()=>{ P[p.key]=parseFloat(input.value); syncParamLabels(); const keep=T/T_END; rebuild(); T=Math.min(T, T_END); draw(); };
+}
+function syncParamLabels(){ for (const p of PARAM_SPEC) { $('p_'+p.key).value=P[p.key]; $('v_'+p.key).textContent=p.fmt(P[p.key]); } }
+$('resetParams').onclick=()=>{ for (const p of PARAM_SPEC) P[p.key]=p.def; swerveEl.checked=false; SWERVE=false; ipedalEl.checked=false; IPEDAL=false; syncParamLabels(); rebuild(); seek(0); };
+function updateDerived(){
+  const el=$('derived'); if (!el) return;
+  const lines=[];
+  if (FIRST_SEEN<T_IMP) {
+    const e=eyePose(FIRST_SEEN), w=pose('white',FIRST_SEEN), d=Math.hypot(w.x-e.x,w.y-e.y);
+    lines.push(`You could first see both of its headlights <b>${(T_IMP-FIRST_SEEN).toFixed(1)} s</b> before impact, when it was about <b>${Math.round(d)} m</b> away.`);
+    if (SEEN_BLOCKER) lines.push(`Before that, ${SEEN_BLOCKER} hid it.`);
+  } else lines.push('In this version you could not see its headlights before the impact.');
+  // along the road, lower s = further towards Rathdrum (the way the white car and the lorry were going)
+  const back=S_IMP-lorryRearT, front=(lorryRearT-VEH.lorry.L)-(S_IMP+VEH.white.L);
+  lines.push(back>0.5 ? `At impact the white car was still <b>behind</b> the lorry: about ${Math.round(back)} m behind its back, which was going past you.`
+    : front>0.5 ? `At impact the white car had passed the lorry: about ${Math.round(front)} m ahead of its front.`
+    : `At impact the white car was <b>alongside</b> the lorry.`);
+  if (PRE_CLASH) lines.push(`<b>Doesn't work:</b> with these settings the white car would run into the lorry before the impact.`);
+  lines.push(lorryHits() ? `After the impact the lorry clips the white car's <b>${lorryHitParts()}</b> (${SIM.lorryHit.white.firstT.toFixed(1)} s after, closing at about ${Math.round(SIM.lorryHit.white.maxKmh)} km/h).`
+    : 'After the impact the lorry goes by without touching the white car.');
+  lines.push(SIM_SCORE.score<=1 ? `Where the cars stop: <b>close to the scene photo</b> (physics check score ${SIM_SCORE.score.toFixed(2)}).`
+    : `Where the cars stop: <b>not like the scene photo</b> (physics check score ${SIM_SCORE.score.toFixed(2)}; 1 or less fits).`);
+  if (vI<vW) lines.push(`It braked from ${P.whiteKmh} to <b>${P.whiteImpKmh} km/h</b> in the last ${(T_IMP-T_BR).toFixed(1)} s.`);
+  if (IPEDAL) lines.push(`Your car slowed (i-Pedal) from ${P.youKmh} to <b>${Math.round(vYI*3.6)} km/h</b> in the last ${(T_IMP-T_LIFT).toFixed(1)} s.`);
+  lines.push(`Closing speed: about <b>${Math.round(vYI*3.6)+Math.round(vI*3.6)} km/h</b>.`);
+  el.innerHTML=lines.map(l=>`<div>${l}</div>`).join('');
+}
+
+// timeline labels
+const marks=$('marks');
+function buildMarks(){
+  marks.innerHTML='';
+  for (const b of BEATS.filter(b=>b.label)) { const s=document.createElement('span'); s.className='mk'; s.dataset.t=b.t; const [num,...rest]=b.label.split(' · '); s.innerHTML=`${num}<span class="full"> · ${rest.join(' · ')}</span>`; s.title=b.label; s.onclick=()=>{ setPlaying(false); seek(b.t+0.01); }; marks.appendChild(s); }
+  layoutMarks();
+}
+function layoutMarks(){
+  const w=marks.clientWidth, thumb=8, items=[...marks.children]; if (!w) return;
+  const place=()=>{ let prev=-Infinity, ok=true; for (const s of items) { const x=thumb+(+s.dataset.t/T_END)*(w-2*thumb), sw=s.offsetWidth, left=Math.max(0,Math.min(w-sw,x-sw/2)); if (left<prev+6) ok=false; s.style.left=left+'px'; prev=left+sw; } return ok; };
+  items.forEach(s=>s.classList.remove('short')); if (!place()) { items.forEach(s=>s.classList.add('short')); place(); }
+  layoutTicks(w, thumb);
+}
+// seconds relative to the impact, plus bars for "in your lane" and "headlights visible" (both from the model)
+function layoutTicks(w, thumb){
+  const X=t=>thumb+(t/T_END)*(w-2*thumb), ticks=$('ticks'), bands=$('bands');
+  const step = (w-2*thumb)/T_END < 30 ? 2 : 1; ticks.innerHTML='';
+  for (let k=-Math.floor(T_IMP); k<=Math.floor(T_END-T_IMP); k++) {
+    if (k % step) continue;
+    const d=document.createElement('span'); d.className='tk'+(k===0?' zero':''); d.textContent = k===0 ? '0' : (k<0 ? `−${-k}s` : `+${k}s`);
+    d.style.left=X(T_IMP+k)+'px'; ticks.appendChild(d);
+  }
+  const seenS=T_IMP-FIRST_SEEN, laneS=P.outFor;
+  bands.innerHTML =
+    `<div class="band lane" style="left:${X(T_IMP-laneS)}px;width:${X(T_IMP)-X(T_IMP-laneS)}px" title="White car in your lane: ${laneS.toFixed(1)} s before impact (setting)"></div>` +
+    (seenS>0 ? `<div class="band seen" style="left:${X(FIRST_SEEN)}px;width:${X(T_IMP)-X(FIRST_SEEN)}px" title="Both headlights visible from your seat: ${seenS.toFixed(1)} s before impact (model)"></div>` : '');
+}
+
+// fit the player (picture + timeline + controls) in the window
+function fitPlayer(){
+  if (VIDEO || document.fullscreenElement) { player.style.maxWidth=''; }
+  else for (let i=0;i<2;i++) {
+    const top=player.getBoundingClientRect().top+window.scrollY, small=matchMedia('(max-width:640px)').matches;
+    const below=$('controls').offsetHeight+$('toggles').offsetHeight+22+(small?capEl.offsetHeight+(panel.classList.contains('open')?panel.offsetHeight+8:0):0);
+    player.style.maxWidth=Math.max(300, Math.floor((window.innerHeight-top-below)*(small?4/3:16/9)))+'px';
+  }
+  requestAnimationFrame(()=>{ resizeBird(); resize3D(); layoutMarks(); draw(); });
+}
+window.addEventListener('resize', fitPlayer);
+
+document.addEventListener('keydown', e=>{ if (e.target.tagName==='SELECT' || e.target.type==='range') return;
+  if (e.code==='Space') { e.preventDefault(); setPlaying(!playing); }
+  else if (e.key==='ArrowRight') { setPlaying(false); seek(T+0.1); } else if (e.key==='ArrowLeft') { setPlaying(false); seek(T-0.1); }
+  else if (e.key==='r'||e.key==='R') { seek(0); setPlaying(true); }
+  else if (e.key==='v'||e.key==='V') swapViews();
+  else if (e.key==='s'||e.key==='S') cycleSeat();
+  else if (e.key==='f'||e.key==='F') $('fullscreen').click();
+  else if (e.key==='m'||e.key==='M') whereBtn.click(); });
+
+// start
+syncParamLabels();
+try { init3D(); } catch (err) { console.error('3D view unavailable', err); povBox.classList.add('off'); pipOn.disabled=true; mainSel.disabled=true; seatSel.disabled=true; }
+rebuild();
+applyViews(); fitPlayer(); seek(0);
+window.__seek=seek; window.__three=()=>three;
+
+// ---- recording API (video mode) ----
+const CARDS = {
+  title: `<span class="private">My understanding · not official</span>
+    <h1>Collision on the R752 near Rathdrum</h1>
+    <p>Wednesday 2 December 2026, about 07:30 · still dark</p>
+    <p class="lead">This is my own understanding of what happened. I made it to help me make sense of it<br>and to explain it to friends and family.</p>
+    <p class="small">It isn't official, it isn't evidence, and it isn't an expert reconstruction.<br>The Gardaí are investigating, and what they find is what counts.</p>`,
+  remember: `<h2>What I remember</h2>
+    <blockquote>Two headlights coming straight at me,<br>and no time to do anything.</blockquote>`,
+  lorry: `<h2>Why the lorry?</h2>
+    <p>I tried a simple computer model of the crash. With just the two cars,<br>it couldn't get them to end up where they did.</p>
+    <p>When the lorry's back corner catches the white car's front as it goes past, it can.</p>
+    <p class="small">I don't know that this is what happened. It's the explanation that fits best.</p>`,
+  photo: `<canvas id="photoC"></canvas><p>Left: the scene afterwards. Right: where the model ends the cars.<br>Both facing Glenealy, the white car behind mine, on the centre line.</p>`,
+  end: `<h2>What I remember</h2>
+    <ul><li>Driving from Rathdrum towards Glenealy, not fast, in my own lane, in the dark.</li>
+    <li>Two big headlights in my lane, and no time to brake, react or think.</li></ul>
+    <h2>What I've pieced together</h2>
+    <ul><li>The white car was overtaking a lorry.</li>
+    <li>After the impact, the lorry probably clipped it as it went past.</li></ul>
+    <p class="small">The speeds and positions in this video are estimates and could be wrong.<br><b>My understanding, not an official account.</b></p>`,
+};
+const photo = new Image(); photo.src='assets/scene.jpg';
+function drawPhoto(){
+  const c=$('photoC'); if (!c || !photo.naturalWidth) return; /* photo is kept out of git */
+  const pw=photo.width*2, ph=photo.height*2, gap=40; c.width=pw*2+gap; c.height=ph; const g=c.getContext('2d');
+  g.fillStyle='#0d1014'; g.fillRect(0,0,c.width,c.height);
+  g.drawImage(photo,0,0,pw,ph);
+  // blur the car-share company's logo on the white car
+  g.save(); g.beginPath(); g.rect(0,232*2,78*2,130*2); g.clip(); g.filter='blur(40px)'; g.drawImage(photo,0,0,pw,ph); g.filter='none'; g.fillStyle='rgba(222,225,228,0.82)'; g.fillRect(0,232*2,78*2,130*2); g.restore();
+  // the model's final positions: the middle of the bird's-eye picture, same shape as the photo
+  const src=cv, sh=src.height*0.8, sw=sh*pw/ph; g.drawImage(src, (src.width-sw)/2, (src.height-sh)/2, sw, sh, pw+gap, 0, pw, ph);
+}
+let lastCard=null, lastView='';
+window.__video = {
+  info: () => ({ T_IMP, T_END, FIRST_SEEN }),
+  frame: async ({ t=0, main='bird', pip=true, tag='', card=null, fade=0, seat='you', map=0 }) => {
+    wide=wideGoal=map;   // 1 = wide map, 0 = the animation's camera
+    if (SEAT!==seat) { SEAT=seat; seatSel.value=seat; }
+    if (lastView !== main+pip) { mainSel.value=main; pipOn.checked=pip; applyViews(); lastView=main+pip; }
+    $('segtag').textContent=tag;
+    seek(t);
+    if (card !== lastCard) { const el=$('card'); el.innerHTML=card?CARDS[card]:''; el.classList.toggle('show', !!card); if (card==='photo') { await photo.decode().catch(()=>{}); drawPhoto(); } lastCard=card; }
+    $('fade').style.opacity=fade;
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  },
+}; window.__state=()=>({ T_IMP, T_END, FIRST_SEEN, SEEN_BLOCKER, T0, P:{...P} }); window.__dbg={ pose, VEH, P, rebuild, get T_IMP(){return T_IMP}, get T_END(){return T_END}, get T0(){return T0}, get info(){ return { SIM_SCORE, lorryHit:SIM.lorryHit, T_BR, T_IMP, T_END, T_LIFT, vYI, PRE_CLASH }; }, setIPedal(on){ IPEDAL=on; ipedalEl.checked=on; rebuild(); }, minClear };
+</script>
+</body>
+</html>

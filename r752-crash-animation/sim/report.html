@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>R752 collision: which speeds fit the scene photo — my understanding, not official</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --line:#2a2f3a; --text:#e7eaf0; --muted:#9aa3af; --red:#EB1F1F; --good:#2fbf71; --mid:#e3b341; --bad:#3a3f4b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { padding:14px 18px 6px; display:flex; flex-wrap:wrap; gap:10px; align-items:baseline; }
+  h1 { font-size:18px; margin:0; }
+  .badge { border:1.5px solid var(--red); color:#ff6b6b; font-weight:700; font-size:11px; letter-spacing:.06em; padding:2px 8px; border-radius:4px; text-transform:uppercase; }
+  .sub { color:var(--muted); width:100%; margin:2px 0 0; }
+  main { display:grid; grid-template-columns:minmax(360px, 1fr) minmax(360px, 1fr); gap:14px; padding:8px 18px 18px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  h2 { font-size:15px; margin:0 0 8px; }
+  .filters { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:6px 10px; margin-bottom:10px; }
+  .filters label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:2px; }
+  select { background:#0f1218; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font-size:13px; }
+  table.hm { border-collapse:collapse; margin:4px 0 6px; }
+  table.hm td, table.hm th { width:46px; height:34px; text-align:center; font-size:12px; }
+  table.hm th { color:var(--muted); font-weight:600; }
+  table.hm td { border:2px solid var(--panel); border-radius:6px; cursor:pointer; color:#0b0d10; font-weight:700; }
+  table.hm td.sel { outline:3px solid #fff; outline-offset:-3px; }
+  .axis { color:var(--muted); font-size:12px; }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:4px 0 8px; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; vertical-align:-2px; margin-right:4px; }
+  canvas { width:100%; background:#1d2420; border-radius:8px; display:block; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:13px; margin-top:8px; }
+  .kv div:nth-child(odd) { color:var(--muted); }
+  .controls { display:flex; gap:8px; align-items:center; margin:8px 0 0; }
+  button { background:#232835; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 12px; cursor:pointer; }
+  .note { color:var(--muted); font-size:12.5px; }
+  .findings li { margin:4px 0; }
+  footer { padding:0 18px 18px; color:var(--muted); font-size:12px; }
+  .modes { display:flex; gap:6px; width:100%; margin:6px 0 0; align-items:center; font-size:13px; }
+  .modes a { color:var(--text); text-decoration:none; border:1px solid var(--line); border-radius:6px; padding:4px 10px; background:#232835; }
+  .modes a.on { border-color:var(--mid); color:var(--mid); }
+</style>
+</head>
+<body>
+<header>
+  <h1>R752 collision: which speeds fit the scene photo?</h1>
+  <span class="badge">My understanding · not official</span>
+  <a href="../index.html" style="margin-left:auto;color:#8fb2ff;font-size:13px;text-decoration:none">← Back to the animation</a>
+  <div class="modes"><span class="note">Model:</span><a href="./report.html" id="mYes">With the lorry (most likely)</a><a href="./report.html?cars" id="mNo">Cars only</a></div>
+  <p class="sub">A simple 2D collision model (masses, momentum, crush, tyre grip, the ditch and bank), run over many versions of the unknowns and compared with where the cars ended up in the scene photo. Approximate: a check for yourself, not a reconstruction.</p>
+</header>
+<main>
+  <section>
+    <h2>Best fit for each pair of speeds</h2>
+    <div class="filters" id="filters"></div>
+    <div class="legend">
+      <span><i style="background:var(--good)"></i>fits the photo</span>
+      <span><i style="background:var(--mid)"></i>close</span>
+      <span><i style="background:#c46b3b"></i>poor</span>
+      <span><i style="background:var(--bad)"></i>doesn't fit</span>
+      <span>number = how many versions fit (of those shown)</span>
+    </div>
+    <div class="axis">White car's speed at impact (km/h) →</div>
+    <table class="hm" id="hm"></table>
+    <div class="axis">↑ Your speed (km/h)</div>
+    <div id="findings" class="note" style="margin-top:10px"></div>
+  </section>
+  <section>
+    <h2 id="runTitle">Replay</h2>
+    <canvas id="cv" width="900" height="520"></canvas>
+    <div class="controls"><button id="play">▶ Replay</button><span class="note">Faint outlines: final positions from the scene photo (approximate). Red: your car. White: the white car. Blue-grey: the lorry.</span></div>
+    <div class="kv" id="kv"></div>
+  </section>
+</main>
+<footer>Model: impulse–momentum impact at the centre of the overlap (as used in accident reconstruction), crush from the energy absorbed, then sliding on the tyres with the damaged front wheel on the driver's side dragging, scraping between the cars, a ditch and the bank. Masses: Ioniq 5 77 kWh RWD 1,965 kg + 2 people (150 kg); Captur petrol 1,230 kg or hybrid 1,420 kg + driver (80 kg). Road damp (dry overnight after light drizzle the evening before; 4.8 °C). The real answers are in the cars' crash data (EDR) and the Garda measurements.</footer>
+<script type="module">
+import { simulate, score, TARGET, ROAD } from './crash-sim.mjs';
+const $=id=>document.getElementById(id);
+const LORRY = !new URLSearchParams(location.search).has('cars');   // the lorry model is the default: it's the only one that fits the photo
+$(LORRY?'mYes':'mNo').classList.add('on');
+const data = await (await fetch(LORRY ? './results-lorry.json' : './results.json', { cache:'no-cache' })).json();   // always the latest sweep
+const { grid, keys, cols } = data, C = Object.fromEntries(cols.map((c,i)=>[c,i]));
+const LABELS = {
+  overlap: ['How much the cars overlapped', v=>`${v} m`],
+  planeDeg: ['How glancing the hit was', v=> v==0?'square-on':`${v}° impact plane`],
+  muCars: ['Grip between the cars', v=>`${v}`],
+  whiteAngleDeg: ['White car turning back to its lane', v=> v==0?'no':`${v}°`],
+  mu: ['Road grip', v=> ({0.55:'wet (0.55)',0.7:'damp (0.7)',0.85:'dry (0.85)'})[v]],
+  whiteMass: ['White car', v=> v==='capturPetrol'?'Captur petrol':'Captur hybrid'],
+  whiteBrakesAfter: ['White car still braking after the hit', v=> v?'yes':'no'],
+  youBrakesAfter: ['Your car brakes itself after the hit (Multi-Collision Brake)', v=> v?'yes':'no'],
+  ...(LORRY ? {
+    lorryAlongside: ["How far the white car had got past the lorry's back", v=> v<0 ? `${-v} m short of it` : `${v} m`],
+    lorryKmh: ["Lorry's speed", v=>`${v} km/h`],
+    lorryY: ['Lorry in its lane', v=> v==-1.65 ? 'in the middle' : 'keeping left'],
+    lorryBrakes: ['Lorry brakes (after 0.8 s)', v=> v?'yes':'no'],
+  } : {}),
+};
+// derived filters (lorry model): did the lorry touch the white car, and does that leave the white car's back undamaged (as in the photo)?
+const DERIVED = LORRY ? {
+  touched: ['Lorry touches the white car', { yes: r=>r[1][C.lorryHitKNs]>0.5, no: r=>!(r[1][C.lorryHitKNs]>0.5) }],
+  back: ["White car's back (photo: undamaged)", { undamaged: r=>!(r[1][C.lorryHitRear]>=2), damaged: r=>r[1][C.lorryHitRear]>=2 }],
+} : {};
+const FIT=1.0, CLOSE=1.5;
+const filt = Object.fromEntries(Object.keys(LABELS).map(k=>[k,'any'])), dfilt = { touched:'any', back: LORRY ? 'undamaged' : 'any' };
+for (const [k,[label,opts]] of Object.entries(DERIVED)) {
+  const l=document.createElement('label'); l.innerHTML=`${label}<select>${['any',...Object.keys(opts)].map(o=>`<option ${dfilt[k]===o?'selected':''}>${o}</option>`).join('')}</select>`;
+  l.querySelector('select').onchange=e=>{ dfilt[k]=e.target.value; sel=null; draw(); }; $('filters').appendChild(l);
+}
+for (const k of Object.keys(LABELS)) {
+  const l=document.createElement('label'); l.innerHTML=`${LABELS[k][0]}<select data-k="${k}"><option value="any">any</option>${grid[k].map((v,i)=>`<option value="${i}">${LABELS[k][1](v)}</option>`).join('')}</select>`;
+  l.querySelector('select').onchange=e=>{ filt[k]=e.target.value; draw(); }; $('filters').appendChild(l);
+}
+const ki=Object.fromEntries(keys.map((k,i)=>[k,i]));
+const rowsShown=()=>data.rows.filter(r=>Object.entries(filt).every(([k,v])=>v==='any'||r[0][ki[k]]==+v) && Object.entries(dfilt).every(([k,v])=>v==='any'||DERIVED[k][1][v](r)));
+const colour=s=> s<=FIT?'#2fbf71': s<=CLOSE?'#e3b341': s<=2.2?'#c46b3b':'#3a3f4b';
+let sel=null;
+function draw(){
+  const rows=rowsShown(), best={}, nfit={};
+  for (const r of rows) { const key=r[0][ki.youKmh]+','+r[0][ki.whiteKmh]; if (!best[key]||r[1][0]<best[key][1][0]) best[key]=r; if (r[1][0]<=FIT) nfit[key]=(nfit[key]||0)+1; }
+  let h='<tr><th></th>'+grid.whiteKmh.map(v=>`<th>${v}</th>`).join('')+'</tr>';
+  for (let yi=grid.youKmh.length-1; yi>=0; yi--) {
+    h+=`<tr><th>${grid.youKmh[yi]}</th>`;
+    grid.whiteKmh.forEach((_,wi)=>{ const b=best[yi+','+wi]; h+= b ? `<td data-k="${yi},${wi}" style="background:${colour(b[1][0])}" title="best score ${b[1][0]}">${nfit[yi+','+wi]||''}</td>` : '<td></td>'; });
+    h+='</tr>';
+  }
+  $('hm').innerHTML=h;
+  $('hm').querySelectorAll('td[data-k]').forEach(td=>{ td.onclick=()=>{ sel=best[td.dataset.k]; $('hm').querySelectorAll('td').forEach(x=>x.classList.remove('sel')); td.classList.add('sel'); show(sel); }; });
+  // findings
+  const fits=rows.filter(r=>r[1][0]<=FIT), close=rows.filter(r=>r[1][0]<=CLOSE);
+  const share=(set,k)=>grid[k].map((v,i)=>[LABELS[k]?LABELS[k][1](v):v, set.filter(r=>r[0][ki[k]]==i).length]).filter(x=>x[1]).map(([l,n])=>`${l}: ${n}`).join(', ');
+  $('findings').innerHTML = `<b>${fits.length}</b> of ${rows.length} versions fit the photo, <b>${close.length}</b> are close.` +
+    (fits.length ? `<ul class="findings">${['youKmh','whiteKmh','planeDeg','overlap','whiteAngleDeg','whiteBrakesAfter','youBrakesAfter','mu',...(LORRY?['lorryAlongside','lorryKmh','lorryY','lorryBrakes']:[])].map(k=>`<li>${k==='youKmh'?'Your speed (km/h)':k==='whiteKmh'?"White car's speed (km/h)":LABELS[k][0]}: ${share(fits,k)}</li>`).join('')}</ul>` : '');
+  if (LORRY && fits.length) { const tf=fits.filter(r=>r[1][C.lorryHitKNs]>0.5).length; $('findings').innerHTML += `<p>Of the versions that fit, <b>${tf}</b> have the lorry touching the white car${dfilt.back==='undamaged'?' without damaging its back':''}.</p>`; }
+  if (!sel) { const all=Object.values(best).sort((a,b)=>a[1][0]-b[1][0]); if (all[0]) { sel=all[0]; show(sel); } }
+  if (sel) { const k=Object.keys(best).find(k=>best[k]===sel); if (k) $('hm').querySelector(`td[data-k="${k}"]`)?.classList.add('sel'); }
+}
+// ---- replay
+const cv=$('cv'), g=cv.getContext('2d'); let anim=null, cur=null;
+function show(r){
+  const p=Object.fromEntries(keys.map((k,i)=>[k,grid[k][r[0][i]]]));
+  cur=simulate({ ...p, lorry:LORRY, record:0.02 }); const s=score(cur);
+  $('runTitle').textContent=`Replay: you ${p.youKmh} km/h, white car ${p.whiteKmh} km/h`;
+  const m=s.measured, f=(x,d=1)=>(+x).toFixed(d);
+  $('kv').innerHTML=[
+    ['Fit to the photo', `${f(s.score,2)} (${s.score<=FIT?'fits':s.score<=CLOSE?'close':'poor'}; lower is better)`],
+    ['Unknowns in this version', Object.keys(LABELS).map(k=>`${LABELS[k][0].toLowerCase()}: ${LABELS[k][1](p[k])}`).join('; ')],
+    ['Change of speed in the hit (delta-V)', `your car ${f(cur.dvKmh.you,0)} km/h, white car ${f(cur.dvKmh.white,0)} km/h`],
+    ['Crush (model)', `your front ${f(cur.crush.you,2)} m, white car's front ${f(cur.crush.white,2)} m`],
+    ['White car ends', `${f(m.whiteBehind)} m behind your car (photo: about ${TARGET.whiteBehind.want}), facing ${Math.abs(m.whiteHeadingDeg)<45?'Glenealy':Math.abs(m.whiteHeadingDeg)>135?'Rathdrum':'across the road'} (${f(m.whiteHeadingDeg,0)}°; photo: about ${TARGET.whiteHeadingDeg.want}°, nose out over the centre line), its centre ${f(Math.abs(m.whiteY))} m ${m.whiteY>=0?'on your side of':'over'} the centre line (photo: about ${TARGET.whiteY.want} m on your side)`],
+    ['Your car ends', `${f(-m.youMoved)} m back from where it was hit, nose ${f(m.youHeadingDeg,0)}°, left side ${m.youInDitch>ROAD.halfWidth?`${f(m.youInDitch-ROAD.halfWidth)} m into the ditch`:'on the road'} (photo: about ${f(TARGET.youInDitch.want-ROAD.halfWidth)} m or more)`],
+    ...(LORRY ? [['Lorry', (()=>{ const h=cur.lorryHit.white, o=h.onLorry;
+      if (!(h.kNs>0.5)) return 'goes by without touching the white car';
+      const parts=Object.entries(h.parts).filter(([,v])=>v>0.5).sort((a,b)=>b[1]-a[1]).map(([k])=>k).join(' and ');
+      return `hits the white car ${f(h.firstT,2)} s after the impact, closing at ${f(h.maxKmh,0)} km/h, on the white car's ${parts}; `+
+        `on the lorry: its ${o.right/o.w>0.5?'right-hand (centre-line) side':'left-hand side'}, about ${f(o.fromBack/o.w)} m from its back. That knocks the white car's speed by about ${f(h.kNs*1000/cur.masses.white*3.6,0)} km/h.`; })()]] : []),
+  ].map(([a,b])=>`<div>${a}</div><div>${b}</div>`).join('');
+  replay();
+}
+function rect(x,y,th,geo,fill,stroke,alpha=1){ g.save(); g.globalAlpha=alpha; g.translate(x,y); g.rotate(th); g.fillStyle=fill; g.strokeStyle=stroke; g.lineWidth=0.08;
+  g.beginPath(); g.rect(geo.xr,-geo.hw,geo.xf-geo.xr,2*geo.hw); if (fill) g.fill(); g.stroke();
+  g.fillStyle=stroke; g.beginPath(); g.moveTo(geo.xf-0.1,0); g.lineTo(geo.xf-0.7,0.45); g.lineTo(geo.xf-0.7,-0.45); g.fill(); g.restore(); }
+function frame(k){
+  const W=cv.width, H=cv.height, sc=W/30; g.setTransform(1,0,0,1,0,0); g.fillStyle='#1d2420'; g.fillRect(0,0,W,H);
+  // world: x from -17 to 13, y from -6 to 6 (bank at the top of the picture)
+  g.setTransform(sc,0,0,-sc, W*17/30, H/2);
+  g.fillStyle='#3b3e44'; g.fillRect(-20,-ROAD.halfWidth,40,2*ROAD.halfWidth);
+  g.fillStyle='#2c3b25'; g.fillRect(-20,ROAD.halfWidth,40,ROAD.bankY-ROAD.halfWidth);
+  g.fillStyle='#15251a'; g.fillRect(-20,ROAD.bankY,40,6);
+  g.strokeStyle='#ddd'; g.lineWidth=0.1; g.beginPath(); g.moveTo(-20,0); g.lineTo(20,0); g.stroke();   // continuous centre line, as in the scene photo
+  g.beginPath(); g.moveTo(-20,ROAD.halfWidth-0.2); g.lineTo(20,ROAD.halfWidth-0.2); g.moveTo(-20,-ROAD.halfWidth+0.2); g.lineTo(20,-ROAD.halfWidth+0.2); g.stroke();
+  // photo target (relative to your final car)
+  const T=cur.track, last=T[T.length-1], c=Math.cos(TARGET.youHeadingDeg.want/57.3), s=Math.sin(TARGET.youHeadingDeg.want/57.3);
+  const yx=last[1], yy=TARGET.youInDitch.want-cur.geom.you.hw;
+  rect(yx,yy,TARGET.youHeadingDeg.want/57.3,cur.geom.you,null,'#ff8a8a',0.45);
+  rect(yx-c*TARGET.whiteBehind.want, TARGET.whiteY.want, TARGET.whiteHeadingDeg.want/57.3, cur.geom.white, null, '#ffffff', 0.45);
+  // paths
+  g.lineWidth=0.06; g.strokeStyle='rgba(235,31,31,0.6)'; g.beginPath(); T.forEach((q,i)=>i?g.lineTo(q[1],q[2]):g.moveTo(q[1],q[2])); g.stroke();
+  g.strokeStyle='rgba(255,255,255,0.5)'; g.beginPath(); T.forEach((q,i)=>i?g.lineTo(q[4],q[5]):g.moveTo(q[4],q[5])); g.stroke();
+  const q=T[Math.min(k,T.length-1)];
+  rect(q[1],q[2],q[3],cur.geom.you,'#7a1f26','#EB1F1F'); rect(q[4],q[5],q[6],cur.geom.white,'#e9ecef','#9aa0a8');
+  if (cur.geom.lorry && q.length>7) rect(q[7],q[8],q[9],cur.geom.lorry,'#56616e','#9fb0c4');
+  g.setTransform(1,0,0,1,0,0); g.fillStyle='#cfd8e6'; g.font='600 14px -apple-system, sans-serif';
+  g.fillText('← Rathdrum', 10, H-12); g.textAlign='right'; g.fillText('Glenealy →', W-10, H-12); g.fillText(`${q[0].toFixed(2)} s after the hit`, W-10, 22); g.textAlign='left';
+  g.fillText('bank', 10, 20); g.globalAlpha=0.18; g.font='800 46px -apple-system, sans-serif'; g.textAlign='center'; g.fillText('MY UNDERSTANDING · NOT OFFICIAL', W/2, H/2+150); g.globalAlpha=1; g.textAlign='left';
+}
+function replay(){ cancelAnimationFrame(anim); const t0=performance.now(), T=cur.track; const step=()=>{ const k=Math.round((performance.now()-t0)/1000/0.02*0.5); frame(k); if (k<T.length) anim=requestAnimationFrame(step); }; step(); }
+$('play').onclick=replay;
+draw();
+</script>
+</body>
+</html>

@@ -14,7 +14,14 @@
   };
   const number = x => typeof x === 'number' && Number.isFinite(x);
 
-  // Wing Alert's page for the day: its "Best spot" line, or "Nothing rideable".
+  // Wing Alert's summary file for the day (its spec, FR-23.4).
+  function readSummary(j) {
+    const b = j.best;
+    if (b === null) return { foilable: false };
+    if (!b?.name || ![b.wind_min, b.wind_max, b.gust].every(number)) throw new Error('unexpected Wing Alert summary');
+    return { foilable: true, spot: b.name, start: b.start, end: b.end, low: b.wind_min, high: b.wind_max, direction: b.direction, gust: b.gust };
+  }
+  // Without that file, the day page: its "Best spot" line, or "Nothing rideable".
   function readWing(html) {
     const best = new DOMParser().parseFromString(html, 'text/html').querySelector('.best');
     if (!best) return null;
@@ -37,13 +44,16 @@
     return { share: Math.round(w.v / d.v * 100), wind: w.v, demand: d.v, at: w.t };
   }
 
+  const wing = date => get(`${WING}${date}.json`, 'json').then(readSummary)
+    .catch(() => get(`${WING}${date}.html`, 'text').then(readWing));
+
   async function load(date) {
     const safe = p => p.catch(() => null);
-    const [wing, air, waves, grid] = await Promise.all([
-      safe(get(`${WING}${date}.html`, 'text').then(readWing)), safe(get(AIR, 'json').then(readAir)),
+    const [best, air, waves, grid] = await Promise.all([
+      safe(wing(date)), safe(get(AIR, 'json').then(readAir)),
       safe(get(SEA, 'json').then(readSea)), safe(get(GRID, 'json').then(readGrid)),
     ]);
-    return { date, wing, air, waves, grid };
+    return { date, wing: best, air, waves, grid };
   }
-  globalThis.ColdSoupLive = { load, readWing, readAir, readGrid };
+  globalThis.ColdSoupLive = { load, readSummary, readWing, readAir, readGrid };
 })();

@@ -67,6 +67,7 @@ a{color:inherit}a:hover{color:inherit;text-decoration:underline}
 #ladle:focus-visible #spoon svg,#ladle.held #spoon svg,#ladle.away #spoon svg{opacity:1;filter:drop-shadow(0 0 7px #eafcff)}
 #ladle b{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);background:#fff6cf;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;pointer-events:none}
 @media(hover:hover){#ladle:hover #spoon svg{opacity:1;filter:drop-shadow(0 0 7px #eafcff)}}
+#soup{pointer-events:none}#soup svg *{pointer-events:auto}#soup.back svg *{cursor:pointer}#soup:focus-visible{outline:3px solid #ffcf4a;border-radius:28px}
 #mills{position:absolute;z-index:2;border-radius:12px;-webkit-tap-highlight-color:transparent}#mills:focus-visible{outline:3px solid #ffcf4a}
 #ripple{position:absolute;left:31%;right:29%;top:56%;height:14%;border-bottom:2px solid #bfe3df;border-radius:50%;opacity:.7;transition:opacity .2s;pointer-events:none}
 #ladle.held{cursor:grabbing}#ladle.held #spoon{transform:translate(-50%,-50%) rotate(-8deg) scale(2)}#ladle.held #ripple,#ladle.away #ripple{opacity:0!important}#ladle{transition:opacity 2.5s}#ladle.gone{opacity:0;pointer-events:none;transition:opacity 0s}#ladle.sink{opacity:0;transition:opacity .35s}#ladle.sink #spoon{transform:translate(-50%,30%) rotate(-8deg) scale(2);transition:transform .35s ease-in}
@@ -132,7 +133,12 @@ class Component extends DCLogic { renderVals() { return {}; } }
 
   // Awake: the ladle is found, in use, or has just made a new soup.
   let found = false;
-  const wake = () => $('stage').classList.toggle('awake', found || busy || !!grab || day !== today);
+  const wake = () => {
+    const madeUp = day !== today, b = $('soup');
+    $('stage').classList.toggle('awake', found || busy || !!grab || madeUp);
+    b.classList.toggle('back', madeUp);
+    for (const [k, v] of [['role', 'button'], ['tabindex', '0'], ['aria-label', 'Bowl: back to today'], ['title', 'Back to today']]) madeUp ? b.setAttribute(k, v) : b.removeAttribute(k);
+  };
 
   function show(d, first) {
     day = d;
@@ -144,6 +150,7 @@ class Component extends DCLogic { renderVals() { return {}; } }
     if (old) setTimeout(() => old.remove(), 650);
     $('soup').innerHTML = C.dayBowl(d, { living: true });
     $('soup').className = first ? '' : 'up';
+    wake();
     if (first) return;
     clearTimeout(hush);
     $('say').textContent = d === today ? 'Back to today' : C.sayDay(d);
@@ -219,6 +226,14 @@ class Component extends DCLogic { renderVals() { return {}; } }
     found = ladle.matches(':focus-visible') || (found && ladle.matches(':hover'));
     wake();
   }
+  async function backToToday() {
+    if (busy || day === today) return;
+    clearTimeout(settle);
+    busy = true;
+    if (!still.matches) { $('soup').className = 'down'; await wait(420); }
+    busy = false;
+    show(today);
+  }
   async function cook() {
     busy = true;
     wake();
@@ -237,11 +252,7 @@ class Component extends DCLogic { renderVals() { return {}; } }
       $('pot').classList.remove('on');
     }
     await resurface();
-    settle = setTimeout(async () => {
-      if (busy || grab) return;
-      if (!still.matches) { $('soup').className = 'down'; await wait(420); }
-      if (!busy) show(today);
-    }, SETTLE);
+    settle = setTimeout(() => { if (!grab) backToToday(); }, SETTLE);
   }
   ladle.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { found = true; wake(); } });
   ladle.addEventListener('pointerleave', () => { found = false; wake(); });
@@ -277,9 +288,12 @@ class Component extends DCLogic { renderVals() { return {}; } }
   ladle.addEventListener('pointerup', letGo);
   ladle.addEventListener('pointercancel', letGo);
   ladle.addEventListener('click', () => { if (dragged) dragged = false; else if (!busy) cook(); });
-  // Tapping the bowl only makes it wobble, and the ladle bobs as a hint.
+  // On a made-up day, the bowl brings back today. Otherwise it only wobbles, and the ladle bobs as a hint.
+  $('soup').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); backToToday(); } });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !grab) backToToday(); });
   $('soup').addEventListener('click', () => {
     if (busy) return;
+    if (day !== today) return backToToday();
     $('float').classList.add('hop'); ladle.classList.add('nudge');
     setTimeout(() => { $('float').classList.remove('hop'); ladle.classList.remove('nudge'); }, 1500);
   });

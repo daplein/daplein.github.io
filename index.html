@@ -3,67 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>daplein</title>
-<style>
-:root { --accent: #EB1F1F; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #F4F1EC; color: #2B2B2B; line-height: 1.5; }
-main { max-width: 560px; margin: 0 auto; padding: 24px 20px 48px; }
-.hero { text-align: center; padding: 8px 0 12px; }
-.hero img.icon { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-h1 { font-size: 34px; margin: 14px 0 2px; }
-.tagline { margin: 0; font-size: 18px; color: #555; }
-.meta { margin: 8px 0 0; color: #666; font-size: 15px; }
-.download { display: block; margin: 22px 0 6px; padding: 20px; border-radius: 18px; background: var(--accent);
-  border: 3px solid rgba(0,0,0,.25); color: #fff; font-size: 24px; font-weight: 700; text-align: center; text-decoration: none; }
-.download:active { filter: brightness(.9); }
-.warn { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: #FFF4D6; border: 2px solid #F2C230; font-size: 16px; }
-.warn p { margin: 4px 0; }
-.small { text-align: center; color: #666; font-size: 14px; margin: 0; }
-section { background: #fff; border-radius: 16px; padding: 4px 20px 14px; margin-top: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-h2 { font-size: 20px; margin: 16px 0 6px; }
-h3 { font-size: 17px; margin: 12px 0 4px; }
-ol, ul { padding-left: 22px; margin: 6px 0; }
-li { margin: 6px 0; }
-a { color: #0E7C86; }
-.qr { text-align: center; }
-.qr img { width: 220px; height: 220px; image-rendering: pixelated; }
-.apps a { display: flex; align-items: center; gap: 16px; padding: 14px 0; color: inherit; text-decoration: none; border-bottom: 1px solid #eee; }
-.apps a:last-child { border-bottom: 0; }
-.apps img { width: 64px; height: 64px; border-radius: 15px; flex-shrink: 0; }
-.apps b { font-size: 20px; display: block; }
-.apps span { color: #666; display: block; }
-.apps .ver { font-size: 13px; color: #888; margin-top: 2px; }
-.apps .emoji { width: 64px; height: 64px; border-radius: 15px; background: #F4F1EC; display: flex; flex-shrink: 0;
-  align-items: center; justify-content: center; font-size: 32px; color: inherit; }
-.apps h2 { margin: 16px 0 0; }
-footer { text-align: center; color: #888; font-size: 13px; margin-top: 28px; }
-</style>
+<title>Cold Soup</title>
+<meta name="description" content="Little apps and pages for family and friends: Wing Alert, Ireland Grid Live, games and handy things.">
+
 </head>
 <body>
+
+
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;family=Gabarito:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}a:hover{color:inherit;text-decoration:underline}
+.pg{font:17px/1.5 Figtree,system-ui,sans-serif;color:#0c2f3f;background:#fbf6ea;overflow-x:clip}
+.pg *{box-sizing:border-box;min-width:0}
+.pg h1,.pg h2,.pg h3,.dsp{font-family:Gabarito,Figtree,sans-serif;font-weight:800;line-height:1.02;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.pg h2{font-size:clamp(30px,4vw,46px)}.pg h3{font-size:24px;line-height:1.1}.pg p{margin:0}
+.pg img{display:block;width:100%;object-fit:cover}
+.pg a:focus-visible{outline:3px solid #ff7a4d;outline-offset:3px}
+.in{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,48px)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 24px;padding-block:12px}
+.bar a{display:inline-flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;font-weight:600}
+.bar nav{display:flex;flex-wrap:wrap;gap:0 22px}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:#ff7a4d;color:#0c2f3f;font-weight:700;text-decoration:none}
+.btn:hover{background:#ff9670}
+.film{display:block;text-decoration:none}.film img{aspect-ratio:16/9;border-radius:14px}.film b{display:block;margin-top:10px;font-size:18px;line-height:1.25}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);gap:24px;align-items:start;padding-top:clamp(8px,2vw,28px)}
+.bowl{margin-bottom:-34px}.now{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px 48px;padding-block:44px}
+.sec{padding-block:clamp(48px,6vw,84px);scroll-margin-top:20px}.g2,.g3{display:grid;gap:28px;margin-top:28px;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.even{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{display:flex;flex-direction:column;background:#fff;color:#0c2f3f;border-radius:20px;overflow:hidden;text-decoration:none}.card img{aspect-ratio:16/10;object-position:top}.art{display:block;width:100%;aspect-ratio:16/10}.card>span{padding:20px 22px 24px;display:grid;gap:6px}.g2:not(.even) .card img{flex:1 1 auto;height:0;min-height:260px;aspect-ratio:auto}.g2:not(.even) .big img{height:auto;aspect-ratio:16/10}.g3 .card,.even .card{border:1px solid #e6dcc4}
+.apps{display:grid;gap:24px 40px;margin-top:32px;grid-template-columns:repeat(2,minmax(0,1fr))}.app{display:flex;gap:18px;align-items:center;text-decoration:none}.app img{flex:none}.app span{display:grid;gap:4px}
+@media(max-width:760px){.hero,.now,.g2,.g3,.even,.apps{grid-template-columns:minmax(0,1fr)}.bowl{width:min(88%,360px);margin-inline:auto}.bar nav{gap:0 18px}
+.sec{padding-block:44px}.g2,.g3{gap:24px}.g2:not(.even) .card img{height:auto;min-height:0;aspect-ratio:16/10}.card.mini{flex-direction:row;align-items:center;gap:18px;background:none;color:inherit;border:0;border-radius:0}.mini .art{width:84px;height:84px;flex:none;border-radius:20px}.mini>span{padding:0;gap:4px}.apps{margin-top:24px}
+.films{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}.films .film{flex:0 0 78%;scroll-snap-align:start}}
+.stage{position:relative;overflow:hidden;background:#a9cfd0;--ink:#0c2f3f}.stage.dark{--ink:#fffaf0}
+.stage header,.stage h1,.stage h1+p{color:var(--ink);transition:color .5s}
+#scene>svg{position:absolute;left:-2px;top:0;width:calc(100% + 4px);height:calc(100% + max(90px,25vw - 234px));display:block}/* keeps the horizon level on wide screens */
+@media(min-width:2200px){.mills{transform:translate(0,126px) scale(.75)}}
+.pg .stage h1+p{max-width:none!important;text-wrap:balance}.hero>div:first-child{padding-bottom:28px}@media(max-width:760px){.hero>div:first-child{padding-bottom:0}}
+#soup svg{display:block;width:100%;height:auto}#bowl{aspect-ratio:829/753;position:relative}#float{position:absolute;inset:0}
+.fresh{animation:fresh .6s ease-out}@keyframes fresh{from{opacity:0}}
+#float.hop #soup{animation:wobble .8s ease-out}@keyframes wobble{0%{transform:rotate(0)}20%{transform:rotate(-4deg)}45%{transform:rotate(3deg)}70%{transform:rotate(-1.5deg)}100%{transform:rotate(0)}}
+/* the soup: .down sinks the old rider, .up lifts the new one out */
+#soup .rise{transition:none}#soup.down .rise{transform:translateY(520px);transition:transform .42s cubic-bezier(.5,0,.9,.6)}
+#soup.up .rise{animation:rise .95s cubic-bezier(.2,1.25,.4,1)}@keyframes rise{from{transform:translateY(520px)}}
+#soup .flat{opacity:0}#soup.down .flat{opacity:1}#soup.up .flat{animation:flat 1s}@keyframes flat{0%,70%{opacity:1}100%{opacity:0}}
+#soup.down .swirl{animation:swirl .5s ease-in-out infinite alternate}@keyframes swirl{from{transform:translateX(-60px)}to{transform:translateX(60px)}}
+/* the ladle standing in the soup: cut off at the waterline */
+#pot{position:absolute;left:0;right:0;top:0;height:62%;clip-path:inset(-400px 0 0 0);visibility:hidden;pointer-events:none}#pot.on{visibility:visible}
+#stirrer{position:absolute;left:50%;bottom:-21%;width:14%;margin-left:-8%;transform-origin:60% 100%}#stirrer svg{display:block;width:100%;height:auto}
+#pot.on #stirrer{animation:stir 1.5s ease-in-out}
+@keyframes stir{0%{transform:translate(0,-60%) rotate(-6deg)}14%{transform:translate(-40%,0) rotate(12deg)}32%{transform:translate(130%,3%) rotate(-14deg)}50%{transform:translate(-130%,-2%) rotate(14deg)}68%{transform:translate(130%,3%) rotate(-14deg)}76%{transform:translate(0,0) rotate(4deg)}100%{transform:translate(0,115%) rotate(0)}}
+#pot i{position:absolute;bottom:0;width:11px;height:11px;border-radius:50%;background:#7fd0d2;opacity:0}#pot i:nth-of-type(even){background:#fffaf0;width:8px;height:8px}
+#pot.on i{animation:splash .6s calc(.18s + var(--d)) ease-out}@keyframes splash{0%{opacity:1;transform:translate(0,8px)}55%{opacity:1;transform:translate(calc(var(--x)*.7),var(--y))}100%{opacity:0;transform:translate(var(--x),10px)}}
+/* the ladle floating in the sea */
+.pg #ladle{position:absolute;right:101%;bottom:max(9%,44px);width:clamp(124px,34%,190px);aspect-ratio:2/1;border:0;padding:0;background:none;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;z-index:3}
+.pg #ladle:focus-visible{outline:3px solid #ffcf4a;outline-offset:2px;border-radius:16px}
+#spoon{position:absolute;left:50%;top:50%;width:16%;transform:translate(-50%,-50%) rotate(-74deg);transition:transform .25s ease-out;pointer-events:none}#spoon svg{display:block;width:100%;height:auto}
+/* barely there until you find it */
+#spoon svg{opacity:.16;transition:opacity .35s,filter .35s}#ripple{opacity:.12!important}
+#ladle:focus-visible #spoon svg,#ladle.held #spoon svg,#ladle.away #spoon svg{opacity:1;filter:drop-shadow(0 0 7px #eafcff)}
+#ladle b{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2);background:#fff6cf;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:0;pointer-events:none}
+@media(hover:hover){#ladle:hover #spoon svg{opacity:1;filter:drop-shadow(0 0 7px #eafcff)}}
+#ripple{position:absolute;left:31%;right:29%;top:56%;height:14%;border-bottom:2px solid #bfe3df;border-radius:50%;opacity:.7;transition:opacity .2s;pointer-events:none}
+#ladle.held{cursor:grabbing}#ladle.held #spoon{transform:translate(-50%,-50%) rotate(-8deg) scale(2)}#ladle.held #ripple,#ladle.away #ripple{opacity:0!important}#ladle{transition:opacity 2.5s}#ladle.gone{opacity:0;pointer-events:none;transition:opacity 0s}#ladle.sink{opacity:0;transition:opacity .35s}#ladle.sink #spoon{transform:translate(-50%,30%) rotate(-8deg) scale(2);transition:transform .35s ease-in}
+.pg p.say{margin-top:10px;min-height:1.5em;font-size:16px;font-weight:600;color:var(--ink);opacity:0;transition:opacity .6s}.pg p.say.on{opacity:1}
+.strip{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:32px 48px;padding-block:44px}
+.pg .tile{display:block;text-decoration:none;color:inherit}.pg .tile .lab{color:#9fd6d6}.pg .tile .num{font-size:clamp(28px,3vw,40px);line-height:1.1;margin:6px 0 10px;text-wrap:balance}
+.pg .tile .go{display:inline-block;margin-top:10px;font-weight:600;color:#ffcf4a;border-bottom:2px solid transparent}.pg a.tile:hover .go,.pg a.tile:focus-visible .go{border-color:#ffcf4a}.pg a.tile:focus-visible{outline:3px solid #ffcf4a;outline-offset:10px;border-radius:6px}
+@media(max-width:1000px){.strip{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.strip .tile:first-child{grid-column:1/-1}}
+@media(max-width:600px){.strip{grid-template-columns:minmax(0,1fr)}}[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){
+#float{animation:bob 6s ease-in-out infinite}@keyframes turn{to{transform:rotate(360deg)}}.rotor{transform-origin:0 0;animation:turn var(--turn,5s) linear infinite}
+@keyframes bob{50%{transform:translateY(7px) rotate(.6deg)}}
+#ladle:focus-visible b,#ladle.held b{animation:twinkle 1.1s var(--d) ease-in-out infinite}
+@media(hover:hover){#ladle:hover b{animation:twinkle 1.1s var(--d) ease-in-out infinite}}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+/* no mouse on a phone: one small glint now and then */
+@media(hover:none){#ladle:not(.held):not(.away):not(:focus-visible) b:nth-of-type(3){animation:glint 9s 4s infinite}}@keyframes glint{0%,88%,100%{opacity:0;transform:scale(.2)}94%{opacity:.9;transform:scale(1) rotate(45deg)}}
+#ladle:not(.held):not(.away){animation:drifting 5s ease-in-out infinite}@keyframes drifting{50%{transform:translateY(-6px) rotate(-3deg)}}#ladle.nudge:not(.held):not(.away){animation:nudge .5s 3}@keyframes nudge{50%{transform:translateY(-12px) rotate(8deg)}}
+.drift{animation:drift 40s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(70px)}}
+.rain{animation:fall .9s linear infinite}.snow{animation:fall 14s linear infinite}.s2{animation-duration:9s}@keyframes fall{to{transform:translateY(800px)}}
+.gust{animation:gust 4s ease-in-out infinite}@keyframes gust{0%{opacity:0;transform:translateX(-60px)}50%{opacity:.55}100%{opacity:0;transform:translateX(90px)}}}
+@media(prefers-reduced-motion:reduce){.fresh,#float.hop #soup,#soup.up .rise,#soup.up .flat{animation:none}#soup.down .rise{transition:none}}
+@media(max-width:760px){.pg .bowl{width:min(100%,400px)}.pg .stage .bowl{margin-bottom:66px}.pg #ladle{right:auto;left:0;bottom:-62px;width:128px}}
+</style>
+
+<div class="pg" id="top"><div class="stage" id="stage"><div id="scene"></div>
+<div style="position:relative"><header class="in bar"><nav aria-label="Sections"><a href="#out">Outdoors</a><a href="#games">Games</a><a href="#handy">Handy things</a><a href="#films">Films</a></nav></header>
+<div class="in hero"><div><h1 style="font-size:clamp(60px,9.6vw,128px)">Cold Soup</h1><p style="font-size:clamp(20px,2.2vw,27px);line-height:1.3;margin-top:16px;max-width:15em;font-weight:600">Little apps and pages for family and friends</p><p class="say" id="say" aria-live="polite"></p></div><div class="bowl" id="bowl"><div id="float"><div id="soup"></div><div id="pot" aria-hidden="true"><div id="stirrer"><svg viewBox="0 0 90 190" aria-hidden="true"><path fill="none" stroke="#7f8f99" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M76 24C80 10 64 4 60 16L68 140"/><path fill="none" stroke="#e8eff2" stroke-width="3.500" stroke-linecap="round" d="M59 22L66 128"/><path fill="#5f707b" d="M4 140C4 131 80 131 80 140Z"/><path fill="#b4c1c8" d="M3 139H81C81 171 66 186 42 186C18 186 3 171 3 139Z"/><path fill="#7f8f99" d="M60 139H81C81 171 66 186 42 186C55 176 61 160 60 139Z"/><path fill="#f4f8f9" d="M14 146H25C25 160 29 170 36 178C22 173 14 162 14 146Z"/><path fill="#dde5e9" d="M3 137.500H81V142H3Z"/></svg></div><i style="--x:-46px;--y:-70px;--d:0s;left:44%"></i><i style="--x:-20px;--y:-96px;--d:0.05s;left:47%"></i><i style="--x:14px;--y:-88px;--d:0.02s;left:52%"></i><i style="--x:42px;--y:-64px;--d:0.08s;left:55%"></i><i style="--x:-34px;--y:-52px;--d:0.45s;left:40%"></i><i style="--x:36px;--y:-58px;--d:0.5s;left:60%"></i><i style="--x:-12px;--y:-60px;--d:0.9s;left:46%"></i><i style="--x:26px;--y:-48px;--d:0.95s;left:54%"></i></div></div><button type="button" id="ladle" aria-label="Stir the soup"><span id="ripple"></span><span id="spoon"><svg viewBox="0 0 90 190" aria-hidden="true"><path fill="none" stroke="#7f8f99" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M76 24C80 10 64 4 60 16L68 140"/><path fill="none" stroke="#e8eff2" stroke-width="3.500" stroke-linecap="round" d="M59 22L66 128"/><path fill="#5f707b" d="M4 140C4 131 80 131 80 140Z"/><path fill="#b4c1c8" d="M3 139H81C81 171 66 186 42 186C18 186 3 171 3 139Z"/><path fill="#7f8f99" d="M60 139H81C81 171 66 186 42 186C55 176 61 160 60 139Z"/><path fill="#f4f8f9" d="M14 146H25C25 160 29 170 36 178C22 173 14 162 14 146Z"/><path fill="#dde5e9" d="M3 137.500H81V142H3Z"/></svg></span><b style="left:23%;top:26%;--s:18px;--d:0s"></b><b style="left:35%;top:62%;--s:12px;--d:0.35s"></b><b style="left:45%;top:14%;--s:22px;--d:0.6s"></b><b style="left:54%;top:70%;--s:13px;--d:0.15s"></b><b style="left:66%;top:18%;--s:17px;--d:0.45s"></b><b style="left:78%;top:46%;--s:19px;--d:0.8s"></b><b style="left:52%;top:36%;--s:10px;--d:0.95s"></b></button></div></div></div></div>
 <main>
-<div class="hero"><h1>daplein</h1><p class="tagline">Little apps and pages for family and friends.</p></div>
-<section class="apps"><h2>Android apps</h2>
-<a href="apps/ballinastoe-trail/"><img src="apps/ballinastoe-trail/icon.png" alt=""><div><b>Ballinastoe Trail</b><span>A hands-free mountain bike companion for Ballinastoe Woods: directions at junctions, automatic timing, ghost racing.</span><span class="ver">Android · version 1.0.1</span></div></a>
-<a href="apps/raining-bricks/"><img src="apps/raining-bricks/icon.png" alt=""><div><b>It&#x27;s Raining Bricks</b><span>Bricks rain down from the night sky: swipe, spin and stack them into lines. No ads, with cheats if you&#x27;re into that.</span><span class="ver">Android · version 1.0.0</span></div></a>
-<a href="apps/stoirm-prep/"><img src="apps/stoirm-prep/icon.png" alt=""><div><b>Stoirm Prep</b><span>Storm warnings for exactly your spot, and a family checklist to get ready.</span><span class="ver">Android · version 0.5.0-alpha</span></div></a>
-<a href="apps/tiny-racers/"><img src="apps/tiny-racers/icon.png" alt=""><div><b>Tiny Racers</b><span>Tiny cars racing across tables, desks and floors around the house. Race the bots, your own ghost, or each other on the same Wi-Fi.</span><span class="ver">Android · version 0.4.0</span></div></a>
-</section>
-<section class="apps"><h2>Games</h2>
-<a href="werewolf-wars/"><span class="emoji">🐺</span><div><b>Werewolf Wars</b><span>Design your own werewolf with secret powers, then fight a friend on the same keyboard: 1 vs 1, tag-team packs or a tournament.</span></div></a>
-<a href="rune-bastion/"><span class="emoji">🏰</span><div><b>Rune Bastion</b><span>Build and upgrade elemental towers along a winding road and hold the gate for 40 waves. Best with a mouse and keyboard.</span></div></a>
-</section>
-<section class="apps"><h2>On the web</h2>
-<a href="photos-to-jpeg/"><span class="emoji">🖼️</span><div><b>Photos to JPEG</b><span>Turn a folder or zip of mixed photos (iPhone HEIC, PNG, WEBP…) into JPEGs only. Runs in your browser: nothing is uploaded.</span></div></a>
-<a href="wing-alert/"><img src="wing-alert/logo.svg" alt=""><div><b>Wing Alert</b><span>Daily wingfoiling conditions for the Wicklow coast: forecast, wind map, tides and spot guides.</span></div></a>
-<a href="ireland-grid-live/"><span class="emoji">⚡</span><div><b>Ireland Grid Live</b><span>The island of Ireland&#x27;s electricity right now: where it comes from, every wind and solar farm, the links to Britain, power cuts and weather warnings.</span></div></a>
-<a href="circus-2026/"><span class="emoji">🎪</span><div><b>Circus Festival Tralee 2026</b><span>Unofficial schedule for the festival: shows, workshops and venues.</span></div></a>
-<a href="game-plan.html"><span class="emoji">🏓</span><div><b>GamePlan</b><span>Plan pickleball training sessions: players, courts and rounds.</span></div></a>
-<a href="pickleball-training.html"><span class="emoji">🎾</span><div><b>Pickleball training</b><span>The earlier version of the training planner.</span></div></a>
-</section>
-<footer><a href="https://github.com/daplein">github.com/daplein</a><br>Page updated 13 Dec 2026, 17:25 GMT</footer>
-</main>
+<section style="background:#0c2f3f;color:#fbf6ea"><div class="in strip"><a class="tile" href="https://daplein.github.io/wing-alert/"><p class="lab">Best wing foiling today</p><p class="dsp num" id="best">Wicklow coast</p><p id="bestWind">Wind, tides and spot guides.</p><p class="go">Open Wing Alert</p></a><div class="tile"><p class="lab">Wicklow now</p><p class="dsp num" id="air">Wind and waves</p><p id="airMore"></p></div><a class="tile" href="https://daplein.github.io/ireland-grid-live/"><p class="lab">Ireland's electricity</p><p class="dsp num" id="power">Wind power</p><p id="powerMore">Where it comes from, right now.</p><p class="go">Open Grid Live</p></a></div></section>
+<section id="out" class="in sec"><h2>Outdoors and weather</h2><div class="g2"><a class="card big" href="https://daplein.github.io/wing-alert/"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc4cf"/><stop offset=".7" stop-color="#fbe3b4"/></linearGradient></defs><path fill="url(#wsky)" d="M0 0H320V200H0Z"/><circle cx="52" cy="58" r="22" fill="#fff3cf"/><path fill="#a9cbbd" d="M0 138C30 118 60 122 84 100C92 94 98 94 106 102C130 124 170 122 210 138Z"/><path fill="#2d7a62" d="M196 138C230 112 270 116 320 100V138Z"/><path fill="#1c7c8c" d="M0 136H320V200H0Z"/><g transform="translate(-3 38) scale(.185)"><path fill="none" stroke="#1b2126" stroke-width="13" stroke-linecap="round" d="M836 126C810 124 800 136 802 150C802 166 814 174 836 172"/><path fill="#fffaf0" d="M839.6 150.0C845.2 105.2 869.0 66.0 911.0 26.8C957.2 -12.4 1030.0 -32.0 1114.0 -32.0C1184.0 -32.0 1240.0 -18.0 1307.2 1.6C1326.8 101.0 1373.0 220.0 1424.8 318.0C1282.0 241.0 1030.0 105.2 839.6 150.0Z"/><path fill="#ece5d6" d="M839.6 150.0C842.4 199.0 869.0 228.4 911.0 246.6C988.0 273.2 1114.0 301.2 1240.0 332.0C1254.0 320.8 1270.8 301.2 1293.2 297.0C1324.0 290.0 1373.0 306.8 1424.8 318.0C1282.0 241.0 1030.0 105.2 839.6 150.0Z"/><path fill="#e0405a" d="M1307.2 1.6L1153.2 -30.6C1200.8 10.0 1254.0 66.0 1332.4 105.2C1319.8 68.8 1312.8 35.2 1307.2 1.6Z"/><path fill="#c9344d" d="M1240.0 332.0L1083.2 295.6C1135.0 276.0 1198.0 273.2 1287.6 297.0C1268.0 304.0 1254.0 320.8 1240.0 332.0Z"/><path fill="none" stroke="#d9d3c2" stroke-width="2.0" stroke-linecap="round" d="M929.2 15.6C1044.0 24.0 1212.0 108.0 1368.8 208.8"/><path fill="none" stroke="#d0c7b4" stroke-width="2.0" stroke-linecap="round" d="M901.2 239.6C1002.0 220.0 1170.0 241.0 1321.2 294.2"/><path fill="#fffaf0" d="M851.4 151.7L852.5 143.8L854.0 136.2L855.9 128.7L858.1 121.2L860.8 113.9L863.8 106.7L867.2 99.7L870.9 92.8L874.9 85.9L879.3 79.3L883.9 72.8L888.7 66.4L893.8 60.2L899.0 54.1L904.5 48.2L910.1 42.3L915.8 36.7L921.5 31.7L927.7 26.8L934.2 22.2L940.9 17.9L947.7 13.9L954.7 10.1L961.9 6.5L953.7 -11.4L945.8 -7.8L938.0 -3.7L930.4 0.6L922.9 5.2L915.6 10.2L908.5 15.4L901.6 21.3L895.3 27.3L889.1 33.4L883.2 39.7L877.4 46.2L871.7 52.8L866.3 59.7L861.1 66.7L856.1 74.0L851.5 81.5L847.1 89.2L843.1 97.2L839.5 105.4L836.3 113.7L833.5 122.2L831.1 130.9L829.2 139.7L827.8 148.3Z"/><path fill="#e0405a" d="M959.5 7.7L962.8 6.1L966.2 4.6L969.6 3.1L973.0 1.6L976.4 0.3L979.8 -1.1L983.3 -2.4L986.8 -3.6L990.3 -4.9L993.9 -6.0L997.4 -7.1L1000.9 -8.2L1004.5 -9.2L1008.1 -10.2L1011.7 -11.2L1015.4 -12.1L1019.0 -13.0L1022.6 -13.8L1026.3 -14.6L1029.9 -15.3L1033.6 -16.1L1037.3 -16.7L1041.0 -17.4L1044.7 -18.0L1042.0 -35.8L1038.1 -35.2L1034.2 -34.6L1030.4 -34.0L1026.5 -33.3L1022.6 -32.6L1018.8 -31.8L1014.9 -31.0L1011.1 -30.2L1007.2 -29.3L1003.4 -28.4L999.6 -27.4L995.8 -26.4L992.0 -25.3L988.2 -24.2L984.4 -23.0L980.7 -21.8L976.9 -20.6L973.1 -19.3L969.4 -17.9L965.7 -16.5L962.0 -15.0L958.3 -13.4L954.7 -11.9L951.1 -10.2Z"/><path fill="#1b2126" d="M1042.0 -17.6L1052.9 -19.3L1063.8 -20.7L1074.9 -21.8L1085.9 -22.6L1097.0 -23.2L1108.0 -23.6L1119.1 -23.7L1130.2 -23.6L1141.3 -23.2L1152.4 -22.6L1163.4 -21.8L1174.5 -20.6L1185.5 -19.3L1196.5 -17.7L1207.5 -15.9L1218.5 -13.9L1229.4 -11.6L1240.3 -9.2L1251.2 -6.7L1262.1 -4.0L1272.9 -1.2L1283.8 1.7L1294.6 4.6L1305.4 7.7L1309.0 -4.5L1298.1 -7.7L1287.3 -10.9L1276.4 -14.0L1265.5 -17.1L1254.5 -20.0L1243.5 -22.8L1232.5 -25.5L1221.3 -28.0L1210.2 -30.3L1198.9 -32.3L1187.7 -34.2L1176.4 -35.9L1165.0 -37.2L1153.6 -38.4L1142.2 -39.2L1130.7 -39.8L1119.3 -40.2L1107.8 -40.3L1096.4 -40.1L1084.9 -39.7L1073.5 -39.1L1062.0 -38.1L1050.6 -36.9L1039.2 -35.4Z"/><circle cx="1307.2" cy="1.6" r="6.3" fill="#1b2126"/><path fill="#fffaf0" d="M822.2 151.4L822.9 158.9L824.1 166.7L825.8 174.6L827.9 182.4L830.6 190.0L833.8 197.6L837.6 204.9L842.0 212.0L846.8 218.7L852.0 224.9L857.7 230.7L863.6 236.1L869.9 241.1L876.5 245.6L883.1 249.8L889.9 253.5L896.8 256.9L904.1 260.2L911.7 262.8L918.5 264.9L925.3 266.9L932.1 269.0L938.9 270.9L945.8 272.9L954.0 245.1L947.4 243.0L940.8 240.8L934.3 238.6L927.8 236.4L921.3 234.1L915.6 232.0L910.2 229.3L904.6 226.3L899.3 223.1L894.2 219.6L889.3 216.0L884.7 212.1L880.4 207.9L876.4 203.5L872.8 198.9L869.7 194.1L866.8 189.1L864.4 183.9L862.3 178.5L860.5 172.8L859.2 167.0L858.1 161.1L857.5 155.1L857.0 148.6Z"/><path fill="#e0405a" d="M943.5 272.2L946.6 273.1L949.8 274.0L952.9 274.8L956.0 275.7L959.1 276.5L962.3 277.4L965.4 278.2L968.5 279.0L971.7 279.8L974.8 280.6L978.0 281.4L981.1 282.2L984.2 283.0L987.3 283.8L990.5 284.6L993.6 285.4L996.8 286.2L999.9 287.0L1003.0 287.7L1006.2 288.5L1009.3 289.3L1012.5 290.0L1015.6 290.8L1018.7 291.5L1025.3 266.1L1022.2 265.2L1019.1 264.4L1016.0 263.5L1013.0 262.7L1009.9 261.8L1006.8 260.9L1003.7 260.0L1000.7 259.1L997.6 258.3L994.5 257.4L991.5 256.5L988.4 255.6L985.3 254.7L982.3 253.8L979.2 252.9L976.2 251.9L973.1 251.0L970.0 250.1L967.0 249.2L964.0 248.2L960.9 247.3L957.9 246.3L954.8 245.4L951.8 244.4Z"/><path fill="#1b2126" d="M1016.4 291.0L1025.7 293.2L1034.9 295.4L1044.1 297.5L1053.3 299.7L1062.6 301.8L1071.8 303.9L1081.0 306.0L1090.3 308.0L1099.5 310.1L1108.7 312.2L1118.0 314.2L1127.2 316.3L1136.4 318.3L1145.6 320.4L1154.9 322.4L1164.1 324.4L1173.3 326.5L1182.5 328.5L1191.8 330.6L1201.0 332.6L1210.2 334.7L1219.4 336.7L1228.6 338.8L1237.8 340.8L1242.2 323.2L1233.0 320.8L1223.9 318.4L1214.7 316.0L1205.6 313.6L1196.4 311.2L1187.3 308.8L1178.1 306.5L1169.0 304.1L1159.8 301.7L1150.7 299.4L1141.5 297.0L1132.4 294.6L1123.3 292.2L1114.1 289.9L1105.0 287.5L1095.9 285.1L1086.7 282.7L1077.6 280.3L1068.5 277.8L1059.4 275.4L1050.3 273.0L1041.2 270.5L1032.1 268.0L1023.1 265.5Z"/><circle cx="1240.0" cy="332.0" r="9.1" fill="#1b2126"/><circle cx="839.6" cy="150.0" r="14.7" fill="#fffaf0"/><path fill="none" stroke="#1b2126" stroke-width="9.8" stroke-linecap="round" d="M1416.4 312.4L1424.8 318.0"/><path fill="#0c2f3f" transform="translate(1030.0 227.0) rotate(9) scale(0.170) translate(-151.6 35)" d="M36.5 1.3Q26.1 1.3 18.3 -3.2Q10.5 -7.6 6.2 -15.5Q1.8 -23.3 1.8 -33.3Q1.8 -41.4 4.3 -48Q6.8 -54.6 11.4 -59.4Q16 -64.1 22.4 -66.7Q28.8 -69.3 36.5 -69.3Q48.2 -69.3 56 -64.2Q63.7 -59.2 67.7 -49.7L53.1 -43.5Q50.3 -48.6 46.2 -51.1Q42.1 -53.6 36.5 -53.6Q31.2 -53.6 27.1 -51.2Q23 -48.7 20.6 -44.2Q18.3 -39.7 18.3 -33.3Q18.3 -27.5 20.6 -23.1Q23 -18.6 27.1 -16.2Q31.1 -13.8 36.4 -13.8Q41.3 -13.8 45 -15.6Q48.6 -17.3 50.8 -20.5Q53 -23.7 53.5 -28.3L58.7 -23.4H35.1V-37.7H68.3Q68.7 -36 68.9 -34Q69.1 -32 69.1 -30Q69.1 -22.8 66.5 -17Q63.8 -11.2 59.2 -7.1Q54.6 -3 48.8 -0.8Q42.9 1.3 36.5 1.3ZM78.8 -34Q78.8 -41.8 81.3 -48.2Q83.8 -54.7 88.4 -59.5Q93.1 -64.2 99.5 -66.8Q106 -69.4 113.7 -69.4Q121.4 -69.4 127.9 -66.8Q134.3 -64.2 139 -59.5Q143.7 -54.7 146.2 -48.2Q148.7 -41.8 148.7 -34Q148.7 -26.3 146.2 -19.8Q143.7 -13.3 139 -8.6Q134.3 -3.8 127.9 -1.2Q121.4 1.3 113.7 1.3Q106 1.3 99.5 -1.2Q93.1 -3.8 88.4 -8.6Q83.8 -13.3 81.3 -19.8Q78.8 -26.3 78.8 -34ZM95.3 -34Q95.3 -28 97.7 -23.6Q100 -19.3 104.2 -17Q108.4 -14.7 113.7 -14.7Q119.2 -14.7 123.3 -17Q127.4 -19.3 129.8 -23.7Q132.2 -28.1 132.2 -34.1Q132.2 -40.1 129.8 -44.4Q127.4 -48.7 123.3 -51.1Q119.2 -53.4 113.7 -53.4Q108.4 -53.4 104.2 -51.1Q100 -48.7 97.7 -44.4Q95.3 -40 95.3 -34ZM206.1 0 171.2 -48.1 177.7 -49.9V0H161.5V-68.1H176.5L210.9 -20.4L204.8 -19V-68.1H221V0ZM268.7 1.3Q258.3 1.3 250.5 -3.2Q242.7 -7.6 238.3 -15.5Q234 -23.3 234 -33.3Q234 -41.4 236.5 -48Q239 -54.6 243.6 -59.4Q248.2 -64.1 254.6 -66.7Q261 -69.3 268.7 -69.3Q280.4 -69.3 288.1 -64.2Q295.9 -59.2 299.9 -49.7L285.3 -43.5Q282.5 -48.6 278.4 -51.1Q274.3 -53.6 268.7 -53.6Q263.4 -53.6 259.3 -51.2Q255.2 -48.7 252.8 -44.2Q250.5 -39.7 250.5 -33.3Q250.5 -27.5 252.8 -23.1Q255.2 -18.6 259.2 -16.2Q263.3 -13.8 268.6 -13.8Q273.5 -13.8 277.1 -15.6Q280.8 -17.3 283 -20.5Q285.2 -23.7 285.7 -28.3L290.9 -23.4H267.3V-37.7H300.5Q300.9 -36 301.1 -34Q301.3 -32 301.3 -30Q301.3 -22.8 298.6 -17Q296 -11.2 291.4 -7.1Q286.8 -3 281 -0.8Q275.1 1.3 268.7 1.3Z"/><g transform="rotate(7 640 500)"><path fill="#10181d" d="M662 530L706 524L732 736H704Z"/><path fill="#e3242b" d="M677 572L706 569L713 631L689 634Z"/><path fill="#fffaf0" transform="translate(696.5 601.5) rotate(80.7) scale(0.220) translate(-117.6 35)" d="M16.4 -26.5H46.8V-11.5H16.4ZM0.8 0 24.9 -68.1H42L64.4 0H48.1L30.5 -57H36.4L17 0ZM91.7 -68.1 107.2 -44.2H103.4L118.9 -68.1H138.3L114.1 -32L114 -36.6L138.6 0H118.5L102.6 -24.4H107.6L91.9 0H71.7L96.2 -36.6L96.4 -32L72.3 -68.1ZM166.6 0H150.4V-68.1H166.6ZM207.3 1.7Q201.2 1.7 196 -0.1Q190.8 -1.9 186.8 -5.4Q182.7 -8.9 180 -14.2L192.3 -22.1Q195.1 -17.8 199.2 -15.5Q203.4 -13.1 208.2 -13.1Q212.2 -13.1 214.2 -14.7Q216.2 -16.3 216.2 -18.9Q216.2 -20.5 215.3 -21.8Q214.4 -23.1 211.9 -24.2Q209.4 -25.4 204.8 -26.4Q196.2 -28.4 191.2 -31.4Q186.2 -34.4 184.1 -38.7Q182 -42.9 182 -48.3Q182 -54.3 185.1 -59.2Q188.1 -64 193.9 -66.8Q199.6 -69.7 207.4 -69.7Q216.3 -69.7 222.5 -66.2Q228.7 -62.7 232.2 -57.1L219.9 -48.3Q217.4 -51.6 213.7 -53Q209.9 -54.4 206.3 -54.4Q202.6 -54.4 200.5 -53Q198.3 -51.6 198.3 -49Q198.3 -46.6 200.6 -45Q202.8 -43.5 209.4 -42Q217.8 -40 223 -37.1Q228.2 -34.2 230.7 -30Q233.1 -25.7 233.1 -19.6Q233.1 -13.4 230 -8.6Q226.8 -3.8 221.1 -1.1Q215.3 1.7 207.3 1.7Z"/>
+<path fill="#10181d" d="M588 736L850 722L852 732L590 752Z"/><path fill="#10181d" d="M516 744C566 718 660 718 714 738C668 764 564 768 516 744ZM812 720C832 710 868 710 886 718C868 730 832 732 812 720Z"/>
+<path fill="#1b2126" d="M344 546C420 516 560 506 700 488L770 478C786 476 792 484 791 496L787 520C785 531 777 536 764 538C700 550 566 592 452 590C402 587 366 568 344 546Z"/><path fill="none" stroke="#54707c" stroke-width="6" stroke-linecap="round" d="M470 522C560 513 640 504 752 489"/><path fill="#fffaf0" transform="translate(694 526) rotate(-11) scale(0.260) translate(-276.9 35)" d="M16.4 -26.5H46.8V-11.5H16.4ZM0.8 0 24.9 -68.1H42L64.4 0H48.1L30.5 -57H36.4L17 0ZM88.7 -33.4H100.3Q105.4 -33.4 108.1 -35.9Q110.8 -38.3 110.8 -42.9Q110.8 -47.6 108.1 -50Q105.4 -52.4 100.3 -52.4H88.6L92.4 -55.9V0H76.2V-68.1H101.2Q109 -68.1 114.9 -65.1Q120.8 -62.1 124.1 -56.5Q127.4 -50.9 127.4 -42.9Q127.4 -34.8 124.1 -29.2Q120.8 -23.6 114.9 -20.6Q109 -17.6 101.2 -17.6H88.7ZM152.4 -33.4H164Q169.1 -33.4 171.8 -35.9Q174.5 -38.3 174.5 -42.9Q174.5 -47.6 171.8 -50Q169.1 -52.4 164 -52.4H152.3L156.1 -55.9V0H139.9V-68.1H164.9Q172.7 -68.1 178.6 -65.1Q184.5 -62.1 187.8 -56.5Q191.1 -50.9 191.1 -42.9Q191.1 -34.8 187.8 -29.2Q184.5 -23.6 178.6 -20.6Q172.7 -17.6 164.9 -17.6H152.4ZM245.8 0H203.6V-68.1H219.8V-8.8L215.3 -15.7H245.8ZM269.3 -26.4V-41.8H297.5V-26.4ZM269 -52.7 275.1 -59.5V-8L268.5 -15.5H302.9V0H258.9V-68.1H302.9V-52.7ZM333.4 0V-61.4H349.7V0ZM313.6 -52.4V-68.1H369.7V-52.4ZM381.8 0V-68.1H407Q414.4 -68.1 420.3 -65.2Q426.2 -62.4 429.7 -57Q433.2 -51.5 433.2 -43.8Q433.2 -36 429.7 -30.6Q426.2 -25.2 420.3 -22.4Q414.4 -19.6 407 -19.6H394.3V-35.2H406.1Q411.2 -35.2 414 -37.4Q416.7 -39.6 416.7 -43.8Q416.7 -48 414 -50.2Q411.2 -52.4 406.1 -52.4H394.2L398 -55.9V0ZM416.2 0 402.2 -27.5H419.9L433.9 0ZM457.5 -26.4V-41.8H485.7V-26.4ZM457.2 -52.7 463.3 -59.5V-8L456.7 -15.5H491.1V0H447.1V-68.1H491.1V-52.7ZM516.4 -26.4V-41.8H544.6V-26.4ZM516.1 -52.7 522.2 -59.5V-8L515.6 -15.5H550V0H506V-68.1H550V-52.7Z"/></g><g transform="rotate(3 640 500)"><path fill="#0c2f3f" stroke="#0c2f3f" stroke-width="6" stroke-linejoin="round" d="M583 208 L569 217 L556 225 L543 231 L530 237 L516 242 L503 245 L489 248 L476 249 L462 249 L447 248 L445 268 L460 270 L476 272 L491 272 L507 270 L523 268 L539 264 L554 259 L570 253 L586 245 L601 236Z"/><circle cx="592" cy="222" r="19.0" fill="#0c2f3f"/><circle cx="434" cy="257" r="15" fill="#e9b48c"/><path fill="#0c2f3f" d="M578 196C566 222 566 256 580 292C586 312 582 326 570 340C548 356 530 370 524 388C522 402 534 426 552 458C560 474 568 488 572 500L548 514C542 524 552 530 566 530H622C628 520 622 508 614 498C606 470 594 440 586 406C598 396 608 388 616 384C606 404 598 418 598 430C606 446 640 464 668 480L660 494C660 504 670 506 684 504L744 494C748 484 738 476 724 474C704 466 690 456 676 440C662 426 652 416 652 408C664 384 676 352 674 322C674 296 668 262 662 236C656 206 640 186 612 182Z"/><path fill="#e9b48c" d="M534 178C534 160 552 150 574 152C598 154 606 176 598 196C592 212 574 218 558 212C546 210 540 204 542 196C536 194 532 188 534 178Z"/><path fill="#ffcf4a" d="M526 176C524 144 548 128 576 130C606 134 622 160 612 194L590 196C588 182 580 176 566 176Z"/><path fill="none" stroke="#0c2f3f" stroke-width="6" d="M592 194C590 206 580 214 566 214"/></g><path fill="#0c2f3f" stroke="#0c2f3f" stroke-width="6" stroke-linejoin="round" d="M651 240 L667 239 L684 236 L700 232 L716 226 L731 219 L745 211 L758 201 L771 190 L783 178 L793 165 L779 151 L767 163 L756 172 L744 181 L731 188 L719 194 L706 198 L693 201 L679 203 L665 204 L649 204Z"/><circle cx="650" cy="222" r="20.0" fill="#0c2f3f"/><circle cx="801" cy="150" r="15" fill="#e9b48c"/></g><path fill="#146878" d="M0 158C30 150 50 166 84 158C118 150 140 166 176 158C210 150 236 166 270 158C292 153 306 156 320 160V200H0Z" opacity=".5"/><path fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round" d="M140 158q12 -7 26 -2M142 164q18 -3 34 3M24 180q12 -5 24 0t24 0M232 182q12 -5 24 0t24 0"/></svg><span><h3>Wing Alert</h3><p>Where and when to wing foil on the Wicklow coast: wind, tides and spot guides.</p></span></a><a class="card " href="https://daplein.github.io/ireland-grid-live/"><img src="home/grid.webp" alt=""><span><h3>Ireland Grid Live</h3><p>Every wind and solar farm on the island, and where the power is going right now.</p></span></a></div>
+<div class="apps"><a class="app" href="https://daplein.github.io/apps/ballinastoe-trail/"><img src="apps/ballinastoe-trail/icon.png" alt="" style="width:84px;height:84px;border-radius:20px"><span><h3>Ballinastoe Trail</h3><p>Hands-free directions, timing and ghost racing for mountain bikers.</p></span></a><a class="app" href="https://daplein.github.io/apps/stoirm-prep/"><img src="apps/stoirm-prep/icon.png" alt="" style="width:84px;height:84px;border-radius:20px"><span><h3>Stoirm Prep</h3><p>Storm warnings for exactly your spot, and a family checklist.</p></span></a></div></section>
+<section id="games" style="background:#1c7c8c;color:#fff"><div class="in sec"><h2>Games</h2><div class="g2 even"><a class="card mini" href="https://daplein.github.io/werewolf-wars/"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#24506b" d="M0 0H320V200H0Z"/><circle cx="30" cy="40" r="2" fill="#fdf3d9"/><circle cx="66" cy="96" r="2" fill="#fdf3d9"/><circle cx="282" cy="34" r="2" fill="#fdf3d9"/><circle cx="258" cy="92" r="2" fill="#fdf3d9"/><circle cx="300" cy="120" r="2" fill="#fdf3d9"/><circle cx="92" cy="24" r="2" fill="#fdf3d9"/><circle cx="168" cy="88" r="70" fill="#ffe3a0"/><circle cx="198" cy="116" r="11" fill="#f3cf82"/><circle cx="146" cy="48" r="7" fill="#f3cf82"/><path fill="#17394d" d="M0 172C60 150 110 156 160 168C220 182 270 160 320 150V200H0Z"/><path fill="#0c2330" d="M70 200C74 180 84 166 96 158L88 150L106 142L98 130L116 128L110 116L126 112L98 92L134 92L118 64L150 82C158 78 163 70 168 62L180 42C185 33 200 38 197 50L190 66C187 74 182 82 178 90L192 80C199 76 206 84 200 91L190 104C183 113 180 120 181 130L192 136L183 144L198 154L190 162C204 172 212 184 214 200Z"/><path fill="#ffcf4a" d="M154 91C158 85 164 84 168 84C166 90 161 93 154 91Z"/></svg><span><h3>Werewolf Wars</h3><p>Design a werewolf with secret powers, then fight a friend on the same keyboard.</p></span></a><a class="card mini" href="https://daplein.github.io/rune-bastion/"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#f8d9a0" d="M0 0H320V200H0Z"/><path fill="#9cc3a0" d="M0 128C60 96 120 108 180 118C240 126 280 104 320 98V200H0Z"/><path fill="#4d9270" d="M0 150C80 130 220 134 320 146V200H0Z"/><path fill="#f3dfb0" d="M96 200C120 178 230 184 226 168C222 156 176 160 170 148H190C200 156 262 154 262 172C262 188 190 184 176 200Z"/><path fill="#fdf3d9" d="M118 60V34h16.8v10h16.8v-10h16.8v10h16.8v-10h16.8V60Z"/><path fill="#fdf3d9" d="M126 58H194L200 156H120Z"/><path fill="#d8ccb0" d="M172 58H194L200 156H174ZM182 34h20V60H182Z"/><path fill="#0c2f3f" d="M148 156V136Q160 120 172 136V156Z"/><path fill="#ff7a4d" d="M160 70L175 90L160 110L145 90Z"/><path fill="#ffcf4a" d="M160 79L168 90L160 101L152 90Z"/><path stroke="#0c2f3f" stroke-width="3" d="M160 44V8"/><path fill="#ff7a4d" d="M160 8L188 17L160 26Z"/></svg><span><h3>Rune Bastion</h3><p>Build elemental towers and hold the gate for 40 waves.</p></span></a></div><div class="apps"><a class="app" href="https://daplein.github.io/apps/raining-bricks/"><img src="apps/raining-bricks/icon.png" alt="" style="width:84px;height:84px;border-radius:20px"><span><h3>It's Raining Bricks</h3><p>Swipe, spin and stack. No ads, with cheats if you like.</p></span></a><a class="app" href="https://daplein.github.io/apps/tiny-racers/"><img src="apps/tiny-racers/icon.png" alt="" style="width:84px;height:84px;border-radius:20px"><span><h3>Tiny Racers</h3><p>Tiny cars racing across tables, desks and floors.</p></span></a></div></div></section>
+<section id="handy" class="in sec"><h2>Handy things</h2><div class="g3"><a class="card mini" href="https://daplein.github.io/game-plan.html"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#2a8c97" d="M0 0H320V200H0Z"/><path fill="none" stroke="#a9d9d8" stroke-width="5" d="M-10 150H330M160 150V210M-10 40H330"/><g transform="rotate(32 150 100)"><path fill="#0c2f3f" d="M140 128H160V188Q160 194 150 194Q140 194 140 188Z"/><path fill="#d9562c" d="M112 44Q112 18 150 18Q188 18 188 44V98Q188 122 164 132H136Q112 122 112 98Z"/><path fill="#ff7a4d" d="M112 42Q112 14 147 14Q182 14 182 42V96Q182 120 160 129H136Q112 120 112 96Z"/></g><circle cx="222" cy="128" r="27" fill="#ffcf4a"/><path fill="#e3ac22" d="M243 111A27 27 0 0 1 205 149A31 31 0 0 0 243 111Z"/><g fill="#0c2f3f"><circle cx="212" cy="118" r="4"/><circle cx="227" cy="113" r="4"/><circle cx="220" cy="131" r="4"/><circle cx="235" cy="127" r="4"/><circle cx="206" cy="133" r="3.500"/></g></svg><span><h3>GamePlan</h3><p>Fair rounds and a timer for pickleball nights.</p></span></a><a class="card mini" href="https://daplein.github.io/photos-to-jpeg/"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#ff9670" d="M0 0H320V200H0Z"/><g transform="rotate(-12 150 100)"><path fill="#0c2f3f" opacity=".25" d="M92 44H216V164H92Z"/><path fill="#f3dfb0" d="M86 36H210V156H86Z"/><path fill="#1c7c8c" d="M96 46H200V126H96Z"/></g><g transform="rotate(7 168 104)"><path fill="#0c2f3f" opacity=".25" d="M112 46H242V172H112Z"/><path fill="#fffaf0" d="M104 38H234V164H104Z"/><path fill="#7cc4cf" d="M114 48H224V134H114Z"/><circle cx="200" cy="70" r="11" fill="#ffcf4a"/><path fill="#2d7a62" d="M114 134V112L146 78L172 108L188 94L224 124V134Z"/><path fill="#fffaf0" d="M146 78L156 90L148 94L142 89L136 89Z"/></g></svg><span><h3>Photos to JPEG</h3><p>Convert a folder of photos in your browser. Nothing is uploaded.</p></span></a><a class="card mini" href="https://daplein.github.io/circus-2026/"><svg class="art" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#5a3f77" d="M0 0H320V200H0Z"/><circle cx="36" cy="54" r="2" fill="#fdf3d9"/><circle cx="74" cy="26" r="2" fill="#fdf3d9"/><circle cx="268" cy="30" r="2" fill="#fdf3d9"/><circle cx="290" cy="82" r="2" fill="#fdf3d9"/><circle cx="48" cy="104" r="2" fill="#fdf3d9"/><path fill="#3d2a55" d="M0 176H320V200H0Z"/><path fill="#fdf3d9" d="M88 104H232V184H88Z"/><path fill="#ff7a4d" d="M88 104H112V184H88ZM136 104H148V184H136ZM172 104H184V184H172ZM208 104H232V184H208Z"/><path fill="#2a1b3d" d="M148 184Q150 134 160 122Q170 134 172 184Z"/><path fill="#fdf3d9" d="M160 34C150 66 116 90 74 104H246C204 90 170 66 160 34Z"/><path fill="#ff7a4d" d="M160 34C150 66 116 90 74 104H108C134 90 154 68 160 34ZM160 34C156 70 148 90 142 104H178C172 90 164 70 160 34ZM160 34C166 68 186 90 212 104H246C204 90 170 66 160 34Z"/><path fill="#ffcf4a" d="M74 104h28.700a14.300 12 0 0 1 -28.700 0h28.700h28.700a14.300 12 0 0 1 -28.700 0h28.700h28.600a14.300 12 0 0 1 -28.600 0h28.600h28.700a14.300 12 0 0 1 -28.700 0h28.700h28.600a14.300 12 0 0 1 -28.600 0h28.600h28.600a14.300 12 0 0 1 -28.600 0Z"/><path stroke="#fdf3d9" stroke-width="3" d="M160 36V12"/><path fill="#ffcf4a" d="M160 12L184 20L160 28Z"/></svg><span><h3>Circus Festival Tralee</h3><p>Unofficial 2026 schedule: shows, workshops, venues.</p></span></a></div></section>
+<section id="films" style="background:#f3dfb0"><div class="in sec"><div style="display:flex;flex-wrap:wrap;gap:14px 30px;align-items:center;justify-content:space-between"><h2>Latest films</h2><a class="btn" href="https://www.youtube.com/ColdSoupOne">All films on YouTube</a></div><div class="g3 films"><a class="film" href="https://www.youtube.com/watch?v=p0dccRun5nQ"><img src="home/v-p0dccRun5nQ.webp" alt=""><b>National Circus Festival 2026</b></a><a class="film" href="https://www.youtube.com/watch?v=AlFaFoouU0g"><img src="home/v-AlFaFoouU0g.webp" alt=""><b>Battle For The Lake 2026, Achill</b></a><a class="film" href="https://www.youtube.com/watch?v=Xfm7KfPVQO8"><img src="home/v-Xfm7KfPVQO8.webp" alt=""><b>Waiting for the wind, Wicklow</b></a></div></div></section>
+</main><footer style="background:#0c2f3f;color:#fbf6ea"><div class="in" style="display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;padding-block:36px"><a href="#top" aria-label="Cold Soup, back to top" style="display:flex;align-items:center;gap:12px;text-decoration:none"><svg width="44" height="44" viewBox="130 140 640 660" aria-hidden="true"><path fill="currentColor" d="M312 271C360 190 420 149 502 149C640 149 742 290 742 455Q742 495 737 530H232C360 505 463 430 463 340C463 285 425 249 380 249C352 249 330 258 312 271ZM148 545H753C735 650 660 735 539 768V785Q539 793 531 793H370Q362 793 362 785V768C240 735 165 650 148 545Z"/></svg></a><span style="display:flex;flex-wrap:wrap;gap:8px 24px"><a href="https://www.youtube.com/ColdSoupOne">YouTube</a><a href="https://daplein.github.io/apps/">All Android apps</a><a href="https://daplein.github.io/pickleball-training.html">Pickleball training</a><a href="https://github.com/daplein">daplein on GitHub</a></span></div><div class="in" style="padding-bottom:28px;font-size:15px;color:#9fd6d6">Weather by <a href="https://open-meteo.com/">Open-Meteo</a>. Electricity from EirGrid, by Ireland Grid Live.<div id="site-visitors"></div></div></footer></div>
+
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3705}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+<script src="home/parts.js"></script><script src="home/cold-soup.js"></script><script src="home/scene.js"></script><script src="home/live.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), C = ColdSoup;
+  const irish = () => { const [date, clock] = new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Dublin' }).split(' '); return { date, clock: clock.slice(0, 5) }; };
+  const minutes = t => t.split(':')[0] * 60 + +t.split(':')[1], clockOf = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+
+  // The day to draw, from whatever live data there is. Gaps get an ordinary day for the season.
+  function dayFrom({ date, wing, air, waves } = {}) {
+    const now = irish(), season = C.seasonOf(now.date);
+    const nth = (Date.parse(now.date) - Date.parse(now.date.slice(0, 4) + '-01-01')) / 864e5, half = 60 * (6.1 + 2.3 * Math.cos((nth - 172) / 58.1)), noon = nth > 87 && nth < 300 ? 805 : 745;
+    const { sunrise, sunset } = air ?? { sunrise: clockOf(noon - half), sunset: clockOf(noon + half) }, left = minutes(sunset) - minutes(now.clock);
+    const windNow = air?.wind ?? 10, wind = wing?.foilable ? Math.round((wing.low + wing.high) / 2) : windNow;
+    return { date: now.date, season, time: now.clock < sunrise || left < -30 ? 'night' : left < 60 ? 'sunset' : 'day', foilable: !!wing?.foilable, wind, windNow,
+      gust: wing?.foilable ? wing.gust : air?.gust ?? 14, waves: waves ?? .5, temp: air?.temp ?? ({ winter: 7, spring: 11, patrick: 9, summer: 18, autumn: 12 }[season] ?? 11),
+      sky: (air?.gust ?? 0) > C.RULES.maxGust ? 'storm' : air?.sky ?? 'cloudy' };
+  }
+  let today = dayFrom();
+  let day = today, settle, hush;
+  const SETTLE = 30000; // left alone this long, the soup settles back to today
+
+  function show(d, first) {
+    day = d;
+    $('stage').classList.toggle('dark', C.isDark(d));
+    const old = $('scene').lastElementChild;
+    $('scene').insertAdjacentHTML('beforeend', C.scene({ ...d, wind: d.windNow ?? d.wind })); // the turbines follow the wind right now
+    if (!first) $('scene').lastElementChild.classList.add('fresh');
+    if (old) setTimeout(() => old.remove(), 650);
+    $('soup').innerHTML = C.dayBowl(d, { living: true });
+    $('soup').className = first ? '' : 'up';
+    if (first) return;
+    clearTimeout(hush);
+    $('say').textContent = d === today ? 'Back to today' : C.sayDay(d);
+    $('say').classList.add('on');
+    hush = setTimeout(() => $('say').classList.remove('on'), 5000);
+  }
+  // The Easter egg: drop the ladle in the bowl and a new soup comes up. Tapping the ladle does the same.
+  const ladle = $('ladle'), still = matchMedia('(prefers-reduced-motion:reduce)');
+  const wait = ms => new Promise(done => setTimeout(done, ms));
+  let grab = null, busy = false, at = [0, 0], dragged = false;
+  const put = (x, y) => { at = [x, y]; ladle.style.transform = x || y ? `translate(${x}px,${y}px)` : ''; };
+  async function glide(x, y, ms, lift = 0) {
+    const [a, b] = at;
+    if (!still.matches) await ladle.animate([{ transform: `translate(${a}px,${b}px)` }, { transform: `translate(${(a + x) / 2}px,${(b + y) / 2 - lift}px)` }, { transform: `translate(${x}px,${y}px)` }], { duration: ms, easing: 'ease-in-out' }).finished.catch(() => {});
+    put(x, y);
+  }
+  // A new hiding place each time: open water only, clear of the bowl, the words and its last place.
+  let home = null;
+  function hide() {
+    const s = $('stage').getBoundingClientRect(), b = $('bowl').getBoundingClientRect(), w = ladle.offsetWidth, h = ladle.offsetHeight;
+    const sky = $('scene').lastElementChild.getScreenCTM(), sea = sky.f + sky.d * 530;
+    const art = $('soup').querySelector('svg'), bowl = art.querySelector('clipPath path'), toBowl = art.getScreenCTM().inverse();
+    const words = [...document.querySelectorAll('.stage h1,.stage h1+p,#say')].map(e => e.getBoundingClientRect());
+    const box = bowl.getBBox(), toPage = art.getScreenCTM(), rim = [box.x, box.x + box.width].map(x => new DOMPoint(x, box.y).matrixTransform(toPage));
+    const inBowl = (x, y) => bowl.isPointInFill(new DOMPoint(x, y).matrixTransform(toBowl));
+    let spot = null;
+    for (let i = 0; i < 600 && !spot; i++) {
+      // l, t, r, d: the part you see, with a little room round it. The touch area is bigger and may stick out.
+      const l = s.left + 4 + Math.random() * (s.width - w * .6 - 8), t = sea + Math.random() * (s.bottom - 5 - h * .74 - sea), r = l + w * .6, d = t + h * .74;
+      const x = l - w * .2, y = t - h * .13;
+      if (words.some(q => q.right > l && q.left < r && q.bottom > t && q.top < d)) continue;
+      if (i < 400 && home && Math.hypot(x - b.left - home[0], y - b.top - home[1]) < s.width * .18) continue;
+      if (r > rim[0].x - 6 && l < rim[1].x + 6 && t < rim[0].y + 6) continue; // the soup and rider above the rim
+      let clear = true;
+      for (let k = 0; k <= 8 && clear; k++) for (let m = 0; m <= 4 && clear; m++) clear = !inBowl(l + (r - l) * k / 8, t - 6 + (d - t + 12) * m / 4);
+      if (clear) spot = [x - b.left, y - b.top];
+    }
+    if (!spot) return; // no room: stay where it is
+    const from = home;
+    home = spot;
+    Object.assign(ladle.style, { left: `${spot[0]}px`, top: `${spot[1]}px`, right: 'auto', bottom: 'auto' });
+    if (from && (at[0] || at[1])) put(at[0] + from[0] - spot[0], at[1] + from[1] - spot[1]); // still in your hand: only its home moves
+  }
+  // Where the ladle has to be to stand over the soup.
+  function overSoup() {
+    const b = $('bowl').getBoundingClientRect(), l = ladle.getBoundingClientRect();
+    return [at[0] + b.left + b.width * .5 - (l.left + l.width / 2), at[1] + b.top + b.height * .36 - (l.top + l.height / 2)];
+  }
+  // Move to a new hiding place while out of sight, then fade in there, already faint.
+  async function resurface() {
+    ladle.classList.add('gone');
+    ladle.getAnimations().forEach(a => a.transitionProperty === 'opacity' && a.finish()); // no tail of the fade at the new place
+    ladle.classList.remove('held', 'away', 'sink');
+    hide();
+    put(0, 0);
+    if (!still.matches) await wait(900);
+    ladle.classList.remove('gone');
+    busy = false;
+  }
+  async function cook() {
+    busy = true;
+    clearTimeout(settle);
+    const next = C.surprise({ season: day.season, rider: C.dayOptions(day).rider });
+    if (still.matches) show(next);
+    else {
+      ladle.classList.add('held', 'away');
+      await glide(...overSoup(), 420, 60);
+      ladle.classList.add('gone');
+      $('pot').classList.add('on');
+      $('soup').className = 'down';
+      await wait(1150);
+      show(next);
+      await wait(350);
+      $('pot').classList.remove('on');
+    }
+    await resurface();
+    settle = setTimeout(async () => {
+      if (busy || grab) return;
+      if (!still.matches) { $('soup').className = 'down'; await wait(420); }
+      if (!busy) show(today);
+    }, SETTLE);
+  }
+  ladle.addEventListener('pointerdown', e => {
+    if (busy || e.button) return;
+    dragged = false;
+    grab = { x: e.clientX, y: e.clientY };
+    ladle.setPointerCapture(e.pointerId);
+  });
+  ladle.addEventListener('pointermove', e => {
+    if (!grab) return;
+    const x = e.clientX - grab.x, y = e.clientY - grab.y;
+    if (!dragged && Math.hypot(x, y) < 6) return;
+    dragged = true;
+    ladle.classList.add('held', 'away');
+    put(x, y);
+  });
+  async function letGo(e) {
+    if (!grab) return;
+    grab = null;
+    if (!dragged) return; // a tap: the click below takes over
+    const b = $('bowl').getBoundingClientRect(), l = ladle.getBoundingClientRect(), x = l.left + l.width / 2, y = l.top + l.height / 2;
+    const inside = (px, py) => px > b.left + b.width * .1 && px < b.right - b.width * .1 && py > b.top && py < b.bottom;
+    if (e.type === 'pointerup' && (inside(x, y) || inside(e.clientX, e.clientY))) return cook();
+    busy = true;
+    if (!still.matches) { ladle.classList.add('sink'); await wait(420); }
+    await resurface();
+  }
+  ladle.addEventListener('pointerup', letGo);
+  ladle.addEventListener('pointercancel', letGo);
+  ladle.addEventListener('click', () => { if (dragged) dragged = false; else if (!busy) cook(); });
+  // Tapping the bowl only makes it wobble, and the ladle bobs as a hint.
+  $('soup').addEventListener('click', () => {
+    if (busy) return;
+    $('float').classList.add('hop'); ladle.classList.add('nudge');
+    setTimeout(() => { $('float').classList.remove('hop'); ladle.classList.remove('nudge'); }, 1500);
+  });
+  function strip({ wing, air, waves, grid }) {
+    if (wing) {
+      $('best').textContent = wing.foilable ? `${wing.spot}, ${wing.start} to ${wing.end}` : 'Not today';
+      $('bestWind').textContent = wing.foilable ? `${wing.low === wing.high ? wing.low : `${wing.low} to ${wing.high}`} knots from the ${wing.direction}, gusts to ${wing.gust}.` : 'Nothing rideable on the Wicklow coast.';
+    }
+    if (air) {
+      $('air').textContent = `${air.temp}° and ${{ clear: 'clear', cloudy: 'cloudy', rain: 'wet', storm: 'stormy', snow: 'snowy' }[air.sky]}`;
+      $('airMore').textContent = `${air.wind} knots of wind${waves == null ? '' : `, waves ${waves} m`}. Sunset at ${air.sunset}.`;
+    }
+    if (grid) {
+      const gw = mw => (mw / 1000).toFixed(1);
+      $('power').textContent = `${grid.share}% wind`;
+      $('powerMore').textContent = `${gw(grid.wind)} of ${gw(grid.demand)} GW at ${new Date(grid.at).toLocaleTimeString('en-IE', { timeZone: 'Europe/Dublin', hour: '2-digit', minute: '2-digit', hour12: false })}.`;
+    }
+  }
+  const KEEP = 'cold-soup:last', FRESH = 10 * 60e3;
+  let loaded = 0;
+  function use(data) {
+    strip(data);
+    const showing = day === today;
+    today = dayFrom(data);
+    if (showing) show(today, true); // someone enjoying their own soup keeps it until it settles
+  }
+  async function refresh() {
+    loaded = Date.now();
+    const data = await ColdSoupLive.load(irish().date);
+    if (!data.wing && !data.air && !data.grid) { loaded = 0; return; }
+    use(data);
+    try { localStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), data })); } catch { /* private window: fine without */ }
+  }
+  show(today, true);
+  try { // the last visit's data, if recent, so the page doesn't start from a guess
+    const last = JSON.parse(localStorage.getItem(KEEP));
+    if (last && Date.now() - last.at < 3 * 3600e3 && last.data.date === irish().date) use(last.data);
+  } catch { /* nothing kept */ }
+  refresh();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - loaded > FRESH) refresh(); });
+  hide();
+  document.fonts.ready.then(() => { if (!busy && !grab) hide(); });
+  let wide = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== wide && !busy && !grab) { wide = innerWidth; hide(); } });
+}
+</script>
 <script src="/visitors.js" defer></script>
 </body>
 </html>

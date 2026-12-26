@@ -57,7 +57,8 @@
   // Three small turbines out at sea. More wind, faster blades (animated by the page's CSS: .rotor and --turn).
   const turn = wind => n(Math.max(1.4, Math.min(16, 90 / Math.max(1, wind))));
   function turbines(o) {
-    const c = dark(o) || ['rain', 'storm'].includes(o.sky) ? '#c3d5da' : o.time === 'sunset' ? '#7d5f6b' : '#557f8a';
+    // They stand in front of the far hill, which is pale all day, whatever the weather, and dark at night.
+    const c = o.time === 'night' ? '#c3d5da' : ['rain', 'storm'].includes(o.sky) ? '#3f6673' : o.time === 'sunset' ? '#7d5f6b' : '#557f8a';
     return `<g class="mills" fill="${c}" style="--turn:${turn(o.wind)}s">` + [[405, .8, 10], [480, .9, 50], [560, 1, 85]].map(([x, k, a]) =>
       `<g transform="translate(${x} ${n(503 - 47 * k)}) scale(${k})"><path d="M-1.300 0H1.300L2.200 47H-2.200Z"/><g transform="rotate(${a})"><g class="rotor">${[0, 120, 240].map(b => `<path d="M0 0L-2.600 -4L0 -29L2.600 -4Z" transform="rotate(${b})"/>`).join('')}</g></g><circle r="3"/></g>`).join('') + '</g>';
   }

@@ -8,5 +8,33 @@
   "color": "#E8483B",
   "requires": "For Android phones and tablets. Plays in landscape.",
   "keeps": "your settings and best laps",
-  "note": "Had Tiny Racers 0.3.0 or older? **Uninstall it once first.** The game moved to a new signing key in 0.4.0, so Android won't install the new version over the old one. From now on, updates install over each other."
+  "note": "Had Tiny Racers 0.3.0 or older? **Uninstall it once first.** The game moved to a new signing key in 0.4.0, so Android won't install the new version over the old one. From now on, updates install over each other.",
+  "shots": [
+    {
+      "file": "big-table.jpg",
+      "width": 1000,
+      "height": 474,
+      "alt": "Four tiny cars jumping a ramp on a red and white tablecloth"
+    },
+    {
+      "file": "juggling.jpg",
+      "width": 1000,
+      "height": 474,
+      "alt": "Four tiny cars racing between juggling boxes"
+    }
+  ],
+  "points": [
+    {
+      "title": "12 tracks",
+      "text": "Tables, stairs, a shoe rack and **a juggling mat**."
+    },
+    {
+      "title": "Race each other",
+      "text": "Up to **4 phones** on the same Wi-Fi."
+    },
+    {
+      "title": "Chase your ghost",
+      "text": "Race against **your own best lap**."
+    }
+  ]
 }

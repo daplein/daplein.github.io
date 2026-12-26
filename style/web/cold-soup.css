@@ -53,6 +53,9 @@ button:hover,.btn:hover{filter:brightness(1.07)}button:disabled{opacity:.5;curso
 .qr{display:flex;gap:18px;align-items:center}.qr img{width:120px;height:120px;border-radius:12px;background:#fff;flex:none}
 @media(max-width:620px){.app-top{grid-template-columns:1fr}.app-name img{width:76px;height:76px;border-radius:19px}}
 .strip.app>div{max-width:1060px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:24px 28px}.strip.app .big{font-size:clamp(24px,2.6vw,34px)}
+/* landscape screens sit one above the other; no screens yet: the icon, large */
+.shots.wide{flex-direction:column;align-items:flex-start}.shots.wide img{width:88%;max-width:none;border-radius:20px}.shots.wide img+img{margin:-7% 0 0 12%}.shots.one img{width:min(70%,300px);max-width:none;border:0;border-radius:24%}
+.small.meta{margin-top:4px}
 /* forms */
 label{display:block;font-weight:600;margin-top:16px}
 input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea{display:block;width:100%;min-height:50px;margin-top:6px;padding:10px 14px;border:2px solid light-dark(#7f939b,#6f8d99);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}

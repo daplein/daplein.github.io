@@ -4,70 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Install Stoirm Prep</title>
+<link rel="stylesheet" href="../../style/web/cold-soup.css">
 <meta name="description" content="Storm warnings for exactly your spot, and a family checklist to get ready.">
 <meta property="og:title" content="Stoirm Prep">
 <meta property="og:description" content="Storm warnings for exactly your spot, and a family checklist to get ready.">
 <meta property="og:url" content="https://daplein.github.io/apps/stoirm-prep/">
 <meta property="og:image" content="https://daplein.github.io/apps/stoirm-prep/icon.png">
 <link rel="icon" href="icon.png">
-<style>
-:root { --accent: #34435A; }
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #F4F1EC; color: #2B2B2B; line-height: 1.5; }
-main { max-width: 560px; margin: 0 auto; padding: 24px 20px 48px; }
-.hero { text-align: center; padding: 8px 0 12px; }
-.hero img.icon { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
-h1 { font-size: 34px; margin: 14px 0 2px; }
-.tagline { margin: 0; font-size: 18px; color: #555; }
-.meta { margin: 8px 0 0; color: #666; font-size: 15px; }
-.download { display: block; margin: 22px 0 6px; padding: 20px; border-radius: 18px; background: var(--accent);
-  border: 3px solid rgba(0,0,0,.25); color: #fff; font-size: 24px; font-weight: 700; text-align: center; text-decoration: none; }
-.download:active { filter: brightness(.9); }
-.warn { margin: 14px 0 0; padding: 14px 16px; border-radius: 14px; background: #FFF4D6; border: 2px solid #F2C230; font-size: 16px; }
-.warn p { margin: 4px 0; }
-.small { text-align: center; color: #666; font-size: 14px; margin: 0; }
-section { background: #fff; border-radius: 16px; padding: 4px 20px 14px; margin-top: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-h2 { font-size: 20px; margin: 16px 0 6px; }
-h3 { font-size: 17px; margin: 12px 0 4px; }
-ol, ul { padding-left: 22px; margin: 6px 0; }
-li { margin: 6px 0; }
-a { color: #0E7C86; }
-.qr { text-align: center; }
-.qr img { width: 220px; height: 220px; image-rendering: pixelated; }
-.apps a { display: flex; align-items: center; gap: 16px; padding: 14px 0; color: inherit; text-decoration: none; border-bottom: 1px solid #eee; }
-.apps a:last-child { border-bottom: 0; }
-.apps img { width: 64px; height: 64px; border-radius: 15px; flex-shrink: 0; }
-.apps b { font-size: 20px; display: block; }
-.apps span { color: #666; display: block; }
-.apps .ver { font-size: 13px; color: #888; margin-top: 2px; }
-.apps .emoji { width: 64px; height: 64px; border-radius: 15px; background: #F4F1EC; display: flex; flex-shrink: 0;
-  align-items: center; justify-content: center; font-size: 32px; color: inherit; }
-.apps h2 { margin: 16px 0 0; }
-footer { text-align: center; color: #888; font-size: 13px; margin-top: 28px; }
-</style>
 </head>
 <body>
-<main>
-<div class="hero">
-<img class="icon" src="icon.png" alt="">
-<h1>Stoirm Prep</h1>
-<p class="tagline">Storm warnings for exactly your spot, and a family checklist to get ready.</p>
-<p class="meta">Version 0.5.0-alpha · 29 MB<br>Released 26 Oct 2026, 10:46 GMT</p>
-</div>
-
-<a class="download" href="https://github.com/daplein/stoirm-prep-releases/releases/download/v0.5.0-alpha/StoirmPrep.apk">Download for Android</a>
+<main class="wide">
+<div class="app-top">
+<div>
+<div class="app-name"><img src="icon.png" alt=""><h1>Stoirm Prep</h1></div>
+<p class="lead">Storm warnings for exactly your spot, and a family checklist to get ready.</p>
+<a class="btn full" href="https://github.com/daplein/stoirm-prep-releases/releases/download/v0.5.0-alpha/StoirmPrep.apk"><svg class="icon" aria-hidden="true"><use href="../../style/icons/icons.svg#download"/></svg>Download for Android</a>
 <p class="small">Android 13 or newer. Alpha: always check met.ie for official warnings.</p>
-
-<div class="warn">
-<p><b>Chrome will ask "File might be harmful".</b> It asks that for every app
-that isn't from the Play Store. Tap <b>Download anyway</b>.</p>
-<p>It only asks once the whole 29 MB has downloaded, so keep this page open.
-If you tap Cancel, go back or close the page, Chrome throws the file away.</p>
+<p class="small meta">Version 0.5.0-alpha, 29 MB, 26 October 2026</p>
 </div>
-
-<section>
-<h2>How to install</h2>
+<div class="shots"><img src="shots/orange-storm.jpg" width="540" height="1200" alt="A storm day: 95 km/h gusts, an orange warning and the checklist"><img src="shots/sunny.jpg" width="540" height="1200" alt="A calm, sunny day"></div>
+</div>
+</main>
+<section class="strip app"><div>
+<div><p class="big">Your own storm line</p><p>It warns you when gusts will pass <b>the speed you pick</b>.</p></div>
+<div><p class="big">Official warnings</p><p>Met Éireann warnings for <b>your county</b>.</p></div>
+<div><p class="big">One family list</p><p>Everyone sees <b>who did what</b>.</p></div>
+</div></section>
+<main class="wide">
+<div class="boxes" style="margin-top:0">
+<div class="card">
+<h3>How to install</h3>
 <ol>
 <li>Tap <b>Download for Android</b> above and wait for it to finish.</li>
 <li>When Chrome asks <b>File might be harmful</b>, tap <b>Download anyway</b>.</li>
@@ -76,25 +42,27 @@ If you tap Cancel, go back or close the page, Chrome throws the file away.</p>
   turn on <b>Allow from this source</b>, then go back.</li>
 <li>Tap <b>Install</b>, then <b>Open</b>.</li>
 </ol>
-<p>Already have it? Install the new version over the old one: your settings and checklist stay.</p>
+<div class="note">
+<p><b>Why "File might be harmful"?</b> Chrome asks that for every app that isn't from the Play Store.</p>
+<p>It only asks once the whole 29 MB has downloaded, so keep this page open.
+If you tap Cancel, go back or close the page, Chrome throws the file away.</p>
+</div>
+<p><b>Already have it?</b> Install the new version over the old one: your settings and checklist stay.</p>
 
-</section>
-
-<section>
-<h2>What's new in 0.5.0-alpha</h2>
+</div>
+<div>
+<div class="card">
+<h3>What's new in 0.5.0-alpha</h3>
 <p>Share Stoirm Prep with the family: tap <b>Share</b> at the top of the home screen and let them scan the code, or tap <b>Send link</b> to send it in a chat. 📲</p>
 <ul><li>The app now tells you when a new version is out: a yellow banner at the top of the home screen.</li><li>Settings shows which version you have.</li></ul>
-</section>
-
-<section class="qr">
-<h2>Install on another phone</h2>
-<p>Scan this with the phone's camera.</p>
+</div>
+<div class="card qr" style="margin-top:20px">
 <img src="qr.svg" alt="QR code for https://daplein.github.io/apps/stoirm-prep/">
-<p class="small">daplein.github.io/apps/stoirm-prep/</p>
-</section>
-
-<footer><a href="https://github.com/daplein/stoirm-prep-releases/releases">All versions</a> · <a href="../">More apps</a><br>
-Page updated 5 Dec 2026, 16:26 GMT</footer>
+<div><h3>On another phone?</h3><p>Scan this with its camera.</p></div>
+</div>
+</div>
+</div>
+<footer><a href="https://github.com/daplein/stoirm-prep-releases/releases">All versions</a> · <a href="../">More apps</a> · <a href="../../">Cold Soup home</a><div id="site-visitors"></div></footer>
 </main>
 <script src="/visitors.js" defer></script>
 </body>

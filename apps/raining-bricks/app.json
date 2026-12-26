@@ -8,5 +8,19 @@
   "color": "#C4553A",
   "requires": "Android 13 or newer. Plays in portrait.",
   "keeps": "your settings and best score",
-  "note": "Had the earlier version of this game? It has a new name now, so it installs next to the old one: install this, then uninstall the old one."
+  "note": "Had the earlier version of this game? It has a new name now, so it installs next to the old one: install this, then uninstall the old one.",
+  "points": [
+    {
+      "title": "Cheats included",
+      "text": "Only if **you're into that**."
+    },
+    {
+      "title": "Hallelujah!",
+      "text": "Clear **four lines at once** to hear it."
+    },
+    {
+      "title": "Leaderboard",
+      "text": "Share your scores **with friends**."
+    }
+  ]
 }

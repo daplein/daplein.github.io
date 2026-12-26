@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Soup mixer</title>
+<meta name="claude:search" content="Cold Soup mixer: an interactive logo and illustration builder. Pick a season, a rider, the wing size, the swell, the temperature and a background, and the bowl of sea water, or mountain, redraws at once. Shows icon sizes, a gallery of every version to flick through, a weather preview where wind, waves and temperature choose the picture, and buttons to copy the drawing.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Gabarito:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0c2f3f;--sea:#1c7c8c;--foam:#fffaf0;--ground:#ffd977}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background-color .3s}
+h1,h2,legend,button,.pill span{font-family:Gabarito,Figtree,sans-serif}
+h1,h2{line-height:1.05;margin:0;font-weight:800}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,40px)}
+.in{max-width:1240px;margin:auto;padding-inline:clamp(16px,4vw,48px)}
+.mix{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px clamp(28px,5vw,72px);align-items:center;padding-block:clamp(24px,4vw,56px)}
+#big svg{display:block;width:100%;height:auto}
+form{display:grid;gap:20px}#wears{margin:0}#wears:empty{display:none}
+fieldset{border:0;margin:0;padding:0}legend,.lab{font:700 18px Gabarito,sans-serif;padding:0;margin-bottom:8px;display:flex;justify-content:space-between}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{position:relative}.pill input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pill span{display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:14px;background:var(--foam);font-size:16px;font-weight:700}
+.pill input:checked+span{background:var(--ink);color:var(--foam)}
+.pill input:focus-visible+span,button:focus-visible,input[type=range]:focus-visible{outline:3px solid var(--sea);outline-offset:3px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);cursor:pointer}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.ends{display:flex;justify-content:space-between;font-size:14px;margin-top:-6px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+button{font-size:17px;font-weight:700;min-height:48px;padding:0 20px;border:0;border-radius:14px;background:var(--foam);color:var(--ink);cursor:pointer}
+button.go{background:#ff7a4d}
+.sizes{background:var(--ink);color:var(--foam)}.sizes .in{display:flex;flex-wrap:wrap;align-items:center;gap:20px 40px;padding-block:32px}
+.sizes p{margin:6px 0 0;max-width:30em}#sizes{display:flex;align-items:end;gap:20px}#sizes svg{display:block;flex:none}
+.day{background:var(--sea);color:#fff;padding-block:clamp(40px,6vw,72px)}
+.day .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:28px clamp(28px,5vw,72px);align-items:center}
+.day form{gap:18px}.day input[type=range]{accent-color:#ffcf4a}.day .pill span{color:var(--ink)}.day .pill input:checked+span{background:var(--ink);color:var(--foam)}
+.day .pill input:focus-visible+span,.day button:focus-visible,.day input[type=range]:focus-visible{outline-color:#ffcf4a}
+#why{font:700 clamp(22px,2.6vw,30px)/1.2 Gabarito,sans-serif;margin:0;min-height:2.4em}.day p{margin:0}
+#dayPic svg{display:block;width:100%;height:auto}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;cursor:pointer}.check input{width:24px;height:24px;margin:0;accent-color:#ffcf4a}
+.all{background:var(--foam);padding-block:clamp(40px,6vw,72px)}
+.row{margin-top:32px}.row h3{font:700 22px Gabarito,sans-serif;margin:0 0 12px}
+.strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:14px}
+.strip button{padding:0;background:none;border-radius:24%;min-height:0;line-height:0}.strip svg{width:100%;height:auto;display:block}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){.strip button{transition:transform .15s}.strip button:hover{transform:translateY(-4px)}}
+@media(max-width:820px){.mix,.day .in{grid-template-columns:minmax(0,1fr)}#dayPic{order:-1;max-width:420px;width:100%;margin:auto}#big{max-width:420px;width:100%;margin:auto}.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:520px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){body{transition:none}}
+</style></head><body><script src="../../style/nav.js"></script>
+<main>
+<div class="in mix">
+  <div id="big"></div>
+  <form id="f">
+    <h1>Cold Soup mixer</h1>
+    <fieldset><legend>Season</legend><div class="pills" id="season"></div></fieldset>
+    <fieldset><legend>Rider</legend><div class="pills" id="rider"></div></fieldset>
+    <div class="two">
+      <div id="wingBox"><label class="lab" for="wing">Wing</label><input type="range" id="wing" min="0" max="100"><div class="ends"><span>Small</span><span>Really big</span></div></div>
+      <div id="swellBox"><label class="lab" for="swell" id="swellName">Swell</label><input type="range" id="swell" min="0" max="100"><div class="ends"><span>Flat</span><span>Big</span></div></div>
+      <div id="tempBox"><label class="lab" for="temp"><span>Temperature</span><output id="tempOut" for="temp"></output></label><input type="range" id="temp" min="-5" max="30"><div class="ends"><span>Freezing</span><span>Hot</span></div></div>
+    </div>
+    <p id="wears" aria-live="polite"></p>
+    <fieldset><legend>Background</legend><div class="pills" id="background"></div></fieldset>
+    <div class="btns"><button type="button" class="go" id="surprise">Surprise me</button><button type="button" id="copySvg">Copy drawing</button><button type="button" id="copyRecipe">Copy recipe</button></div>
+  </form>
+</div>
+<section class="sizes"><div class="in"><div id="sizes"></div><div><h2>As an app icon</h2><p>Below 50 pixels it switches to a simpler drawing, so it stays clear.</p></div></div></section>
+<section class="day" id="conditions"><div class="in">
+  <form id="c">
+    <h2>What the weather picks</h2>
+    <fieldset><legend>Day</legend><div class="pills" id="days"></div></fieldset>
+    <p id="why" aria-live="polite"></p>
+    <p id="where"></p>
+    <div class="two">
+      <div><label class="lab" for="wind"><span>Wind</span><output id="windOut" for="wind"></output></label><input type="range" id="wind" min="0" max="50"></div>
+      <div><label class="lab" for="waves"><span>Waves</span><output id="wavesOut" for="waves"></output></label><input type="range" id="waves" min="0" max="3" step="0.1"></div>
+      <div><label class="lab" for="air"><span>Temperature</span><output id="airOut" for="air"></output></label><input type="range" id="air" min="-5" max="30"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="suits"><span>Wind direction suits a spot</span></label>
+    <div class="btns"><button type="button" id="toMixer">Open in the mixer</button></div>
+    <p id="saved"></p>
+  </form>
+  <div id="dayPic"></div>
+</div></section>
+<section class="all"><div class="in"><h2>Flick through them all</h2><div id="gallery"></div></div></section>
+</main>
+<script src="parts.js"></script><script src="cold-soup.js"></script><script src="forecast.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id), KEY = 'cold-soup-mixer', C = ColdSoup;
+  const names = t => Object.entries(t).map(([k, v]) => [k, v.name || v]);
+  const groups = { season: names(C.SEASONS), rider: names(C.RIDERS), background: names(C.BACKGROUNDS) };
+  let state = C.clean();
+  for (const g in groups) $(g).innerHTML = groups[g].map(([k, n]) => `<label class="pill"><input type="radio" name="${g}" id="${g}-${k}" value="${k}"><span>${n}</span></label>`).join('');
+
+  function show() {
+    for (const g in groups) $(`${g}-${state[g]}`).checked = true;
+    $('wing').value = Math.round(state.wing * 100); $('swell').value = Math.round(state.swell * 100);
+    $('wingBox').hidden = state.rider !== 'foiler'; $('swellBox').hidden = state.rider === 'classic' || C.FLAT.includes(state.rider);
+    $('swellName').textContent = state.rider === 'biker' ? 'Mountain' : 'Swell';
+    $('tempBox').hidden = !C.HAS_CLOTHES.includes(state.rider);
+    $('temp').value = state.temp; $('tempOut').textContent = `${state.temp}°`;
+    $('wears').textContent = C.clothes(state) && `Wearing ${C.clothes(state)}.`;
+    $('big').innerHTML = C.svg({ ...state, size: 640 });
+    $('sizes').innerHTML = [136, 72, 48, 28].map(size => C.svg({ ...state, size })).join('');
+    document.body.style.setProperty('--ground', C.SEASONS[state.season].colour);
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {}
+  }
+  const set = o => { state = C.clean({ ...state, ...o }); show(); };
+
+  $('f').addEventListener('submit', e => e.preventDefault());
+  $('f').addEventListener('input', e => {
+    const t = e.target;
+    if (t.type === 'radio') set({ [t.name]: t.value, ...(t.name === 'season' && { temp: C.TYPICAL[t.value] }) }); else if (t.id === 'temp') set({ temp: +t.value }); else set({ [t.id]: t.value / 100 });
+  });
+  $('surprise').addEventListener('click', () => {
+    const any = a => a[Math.floor(Math.random() * a.length)][0];
+    set({ temp: Math.round(Math.random() * 30), season: any(groups.season), rider: any(groups.rider), background: any(groups.background.slice(0, 5)), wing: Math.random(), swell: Math.random() });
+  });
+  const copy = (id, text) => $(id).addEventListener('click', async () => {
+    const b = $(id), was = b.dataset.t ||= b.textContent;
+    try { await navigator.clipboard.writeText(text()); b.textContent = 'Copied'; } catch { b.textContent = "Couldn't copy"; }
+    setTimeout(() => { b.textContent = was; }, 1500);
+  });
+  copy('copySvg', () => C.svg({ ...state, size: 512 }));
+  copy('copyRecipe', () => `ColdSoup.svg(${JSON.stringify({ ...state, size: 512 })})`);
+
+  const SETS = [
+    { rider: 'foiler', wing: .1, swell: 1 }, { rider: 'foiler', wing: .5, swell: .75 }, { rider: 'foiler', wing: 1, swell: .25 },
+    { rider: 'sup', wing: .5, swell: .75 }, { rider: 'efoiler', wing: .5, swell: .75 }, { rider: 'biker', wing: .5, swell: .75 }, { rider: 'paddler', wing: .5, swell: .6 }, { rider: 'classic', wing: .5, swell: .75 }
+  ];
+  $('gallery').innerHTML = groups.season.map(([season, n]) => `<div class="row"><h3>${n}</h3><div class="strip">${SETS.map((o, i) => `<button type="button" data-s="${season}" data-i="${i}" aria-label="Use this one: ${C.describe({ season, ...o })}">${C.svg({ season, ...o, size: 200 })}</button>`).join('')}</div></div>`).join('');
+  $('gallery').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    set({ season: b.dataset.s, temp: C.TYPICAL[b.dataset.s], background: 'season', ...SETS[b.dataset.i] });
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  });
+
+  // The weather preview: starts from a saved forecast, then the sliders take over.
+  const F = COLD_SOUP_FORECAST, noon = d => new Date(`${d}T12:00`);
+  const dayName = (d, o) => noon(d).toLocaleDateString('en-IE', o);
+  let day = 0, now = {}, picked;
+  $('days').innerHTML = F.days.map((d, i) => `<label class="pill"><input type="radio" name="day" id="day-${i}" value="${i}"><span>${dayName(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span></label>`).join('');
+  function weather() {
+    const d = F.days[day], same = now.wind === d.wind && now.waves === (d.waves ?? 0) && now.temp === d.temp && now.foilable === d.foilable;
+    picked = C.forConditions({ ...now, gust: same ? d.gust : now.wind, date: d.date });
+    $(`day-${day}`).checked = true;
+    $('wind').value = now.wind; $('waves').value = now.waves; $('air').value = now.temp; $('airOut').textContent = `${now.temp}°`; $('suits').checked = now.foilable;
+    $('windOut').textContent = `${now.wind} knots`; $('wavesOut').textContent = `${now.waves} m`;
+    const wears = C.clothes(picked.options);
+    $('why').textContent = picked.why + (wears ? ` Wearing ${wears}.` : '');
+    $('where').textContent = !same ? 'Your own conditions. Pick a day to go back to the forecast.'
+      : d.foilable ? `${d.spot}, ${d.start} to ${d.end}. Wind ${d.direction}, gusts to ${d.gust} knots.`
+      : `No spot works that day. These are the numbers for ${d.spot}, ${d.start} to ${d.end}.`;
+    $('dayPic').innerHTML = C.svg({ ...picked.options, size: 520 });
+  }
+  const pickDay = i => { const d = F.days[day = i]; now = { wind: d.wind, waves: d.waves ?? 0, temp: d.temp, foilable: d.foilable }; weather(); };
+  $('c').addEventListener('submit', e => e.preventDefault());
+  $('c').addEventListener('input', e => {
+    const t = e.target;
+    if (t.name === 'day') return pickDay(+t.value);
+    now = { wind: +$('wind').value, waves: +$('waves').value, temp: +$('air').value, foilable: $('suits').checked }; weather();
+  });
+  $('toMixer').addEventListener('click', () => { set(picked.options); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); });
+  $('saved').textContent = `Forecast saved ${new Date(F.saved).toLocaleString('en-IE', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}. It doesn't update by itself.`;
+  const today = new Date(), iso = [today.getFullYear(), today.getMonth() + 1, today.getDate()].map(x => String(x).padStart(2, '0')).join('-');
+  pickDay(Math.max(0, F.days.findIndex(d => d.date === iso)));
+
+  const hot = window.claude?.hot;
+  hot?.snapshot?.(() => state);
+  const start = d => { let saved; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch {} set(d?.season ? d : saved || {}); };
+  hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script></body></html>

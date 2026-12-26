@@ -1,0 +1,9 @@
+/* md-preview page in the Cold Soup look, for files in the personal folder */
+@font-face{font-family:Figtree;font-weight:400 800;src:url(../web/fonts/figtree.woff2) format("woff2")}
+@font-face{font-family:Gabarito;font-weight:700 800;src:url(../web/fonts/gabarito.woff2) format("woff2")}
+body{background:#fbf6ea}
+.bar{background:#0c2f3f;color:#fffaf0;border-bottom-color:#ff7a4d;font-family:Figtree,sans-serif}
+.markdown-body{color:#0c2f3f;font-family:Figtree,system-ui,sans-serif;font-size:17px;border-radius:20px}
+.markdown-body :is(h1,h2,h3){font-family:Gabarito,Figtree,sans-serif;font-weight:800;border-color:#e6dcc4}
+.markdown-body a{color:#14606d}
+.markdown-body div.mermaid{font-family:Figtree,system-ui,sans-serif}

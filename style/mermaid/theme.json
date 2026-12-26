@@ -1,0 +1,42 @@
+{
+  "theme": "base",
+  "htmlLabels": false,
+  "flowchart": {
+    "htmlLabels": false
+  },
+  "themeVariables": {
+    "fontFamily": "Figtree, system-ui, -apple-system, 'Segoe UI', sans-serif",
+    "fontSize": "16px",
+    "primaryColor": "#0c2f3f",
+    "primaryTextColor": "#fffaf0",
+    "primaryBorderColor": "#1c7c8c",
+    "secondaryColor": "#ff7a4d",
+    "secondaryTextColor": "#0c2f3f",
+    "secondaryBorderColor": "#b8431b",
+    "tertiaryColor": "#1c7c8c",
+    "tertiaryTextColor": "#ffffff",
+    "tertiaryBorderColor": "#0c4f5c",
+    "lineColor": "#1c7c8c",
+    "textColor": "#0c2f3f",
+    "clusterBkg": "#fbf1da",
+    "clusterBorder": "#d9c48c",
+    "titleColor": "#0c2f3f",
+    "edgeLabelBackground": "#fffaf0",
+    "actorBkg": "#0c2f3f",
+    "actorBorder": "#1c7c8c",
+    "actorTextColor": "#fffaf0",
+    "actorLineColor": "#7cc4cf",
+    "signalColor": "#1c7c8c",
+    "signalTextColor": "#0c2f3f",
+    "labelBoxBkgColor": "#f3dfb0",
+    "labelBoxBorderColor": "#d9c48c",
+    "labelTextColor": "#0c2f3f",
+    "loopTextColor": "#0c2f3f",
+    "noteBkgColor": "#ffcf4a",
+    "noteTextColor": "#0c2f3f",
+    "noteBorderColor": "#c9961a",
+    "activationBkgColor": "#ff7a4d",
+    "activationBorderColor": "#b8431b"
+  },
+  "themeCSS": ".node text, .node tspan, .nodeLabel, .cluster text, .cluster-label, .edgeLabel, .edgeLabel text, .edgeLabel tspan, text.actor, text.actor tspan, .messageText, .noteText, .noteText tspan, .labelText, .loopText { font-weight: 700; } .edgeLabel text, .edgeLabel tspan, .edgeLabel span { fill: #0c2f3f !important; color: #0c2f3f !important; } .node rect, .node polygon, .node circle, .node ellipse, .node path { stroke-width: 3px; } .node rect { rx: 10px; ry: 10px; } .flowchart-link { stroke-width: 2.5px; } .actor-man text, .actor-man tspan, text.actor-man, text.actor-man tspan { fill: #0c2f3f !important; } .edgeLabel rect, .edgeLabel .background { opacity: 1 !important; fill: #ffffff !important; } .cluster-label text, .cluster-label tspan { font-weight: 700 !important; }"
+}

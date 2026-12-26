@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Soup palette</title><link rel="stylesheet" href="cold-soup.css">
+<style>/* only for laying out this page */
+:root{color-scheme:light}
+.mix{display:flex;height:64px;border-radius:14px;overflow:hidden;margin:18px 0 6px;border:1px solid var(--line)}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:18px;margin-top:26px}
+.c{border-radius:18px;overflow:hidden;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
+.c .sw{padding:16px 18px;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:14px}
+.c .sw b{font:800 26px/1 Gabarito}.c .sw code{font:600 15px Figtree}.c .sw .r{display:flex;justify-content:space-between;width:100%;align-items:baseline}
+.c .job{padding:14px 18px 18px}.c .job p{margin:4px 0 0}.c .job h3{font-size:20px}
+.eg{font:800 22px/1.1 Gabarito}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px;margin-top:16px}.two>div{border-radius:18px;padding:22px;font:800 24px/1.2 Gabarito}.two small{display:block;font:500 15px/1.4 Figtree;margin-top:8px}</style></head>
+<body><script src="../nav.js"></script><main class="wide"><h1 style="font-size:46px">Palette</h1><p class="lead">Eight colours, one job each.</p>
+<div class="mix" id="mix"></div><p class="small">Roughly how much of each on a web page: mostly cream, some dark blue, a little of the rest.</p>
+<div class="pal" id="pal"></div>
+<h2 style="margin-top:44px;font-size:30px">Two rules</h2>
+<div class="two"><div style="background:#0c2f3f;color:#fffaf0">Yellow goes on <span style="color:#ffcf4a">dark blue</span><small>On cream it's too pale to read. In videos it can go anywhere, with its dark blue edge.</small></div>
+<div style="background:#ff7a4d;color:#0c2f3f">Orange means "do this" or "look here"<small>One main orange button per page. Words on it are dark blue, never white.</small></div></div>
+</main><script>
+// name, colour, words on it, share of a page, job, details, example
+const P=[
+['Foam','#fffaf0','#0c2f3f',58,'Paper','Page background (a touch darker, #fbf6ea), and light words on dark colours. Also the edge around arrows and the route.','<span class="eg">Read me here</span>'],
+['Deep sea','#0c2f3f','#fffaf0',20,'Ink','All text, the outline on titles, and the dark strip. Never pure black.','<span class="eg">Arklow to Buckroney</span>'],
+['Buoy','#ff7a4d','#0c2f3f',4,'Action','The main button, the arrow and circle, the route on a map.','<span class="eg">Watch the video</span>'],
+['Gorse','#ffcf4a','#0c2f3f',4,'Highlight','The key word in a title, captions, and links on dark blue.','<span class="eg">Will it fit?</span>'],
+['Sea','#1c7c8c','#fffaf0',5,'Water','The sea on maps and logos, and coloured sections. A darker shade of it is for links on cream.','<span class="eg">Games</span>'],
+['Shallows','#7cc4cf','#0c2f3f',3,'Light water','Rivers and shallow sea, lines on waves, small labels on dark blue.','<span class="eg">Low tide 11:20</span>'],
+['Headland','#2d7a62','#fffaf0',3,'Land','Hills and fields. Higher ground gets lighter.','<span class="eg">Wicklow hills</span>'],
+['Sand','#f3dfb0','#0c2f3f',3,'Beach','The shoreline, towns on maps (a bit darker), and calm sections between cream ones.','<span class="eg">Latest videos</span>']];
+document.getElementById('mix').innerHTML=P.map(p=>`<div title="${p[0]}" style="flex:${p[3]};background:${p[1]}"></div>`).join('');
+document.getElementById('pal').innerHTML=P.map(([n,c,t,,job,d,eg])=>`<div class="c"><div class="sw" style="background:${c};color:${t}"><div class="r"><b>${n}</b><code>${c}</code></div>${eg}</div><div class="job"><h3>${job}</h3><p>${d}</p></div></div>`).join('');
+</script></body></html>

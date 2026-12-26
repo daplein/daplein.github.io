@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Soup page parts</title><link rel="stylesheet" href="cold-soup.css">
+<style>/* only for laying out this page */
+.top{background:#0c2f3f;color:#fffaf0;padding:20px 24px}.top a{color:#ffcf4a}.both{display:grid;grid-template-columns:1fr 1fr}.both>div{padding:12px 20px 40px;min-width:0}.both .t{margin:44px 0 12px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600;color:var(--muted)}@media(max-width:700px){.both{grid-template-columns:1fr}}</style></head>
+<body><script src="../nav.js"></script><header class="top"><h1 style="font-size:32px">Page parts</h1><p>Everything an ordinary page needs, in light and dark.</p></header>
+<div class="both"><div class="light"></div><div class="dark"></div></div>
+<template><p class="t">Titles and text</p>
+<h1 style="font-size:60px">Stoirm Prep</h1><p class="lead">Storm warnings for your exact spot</p><h2 style="margin-top:30px;font-size:30px">Get ready for a storm</h2><p>Normal text for reading, with <a href="#">a link in it</a>. It stays this size on every page, so nobody has to squint.</p><h3 style="margin-top:22px">What you need</h3><p>A torch, a charged phone and something to eat.</p><p class="small">Small print: version 0.5.0, 29 MB</p>
+<p class="t">Dark blue strip</p><div class="strip box"><div><div><p class="label">Best wing foiling today</p><p class="big">Seapoint, 10:00 to 14:00</p><p>15 to 22 knots from the west, <b>gusts to 30</b>.</p><a class="go" href="#">Open Wing Alert</a></div><div><p class="label">Ireland's electricity</p><p class="big">48% wind</p><p>2.1 of 4.4 GW at 09:45.</p><a class="go" href="#">Open Grid Live</a></div></div></div>
+<p class="t">Buttons</p><p><a class="btn full" href="#">Download for Android</a></p><div class="row" style="margin-top:12px"><button>Save</button><button class="plain">Cancel</button><button disabled>Wait</button></div>
+<p class="t">List of apps</p><div class="card list"><a href="#"><img src="../../cold-soup/home/icon-tiny-racers.png" alt=""><div><b>Tiny Racers</b><span>Tiny cars around the house.</span></div></a><a href="#"><img src="../../cold-soup/home/icon-stoirm-prep.png" alt=""><div><b>Stoirm Prep</b><span>Get ready for a storm.</span></div></a></div>
+<p class="t">Boxes</p><div class="card"><h3>How to install</h3><ol><li>Tap <b>Download</b>.</li><li>Tap <b>Install</b>.</li></ol></div><div class="note"><p><b>Good to know.</b> Your phone asks first, because this app isn't from the Play Store.</p></div><div class="drop"><h3>Drop photos here</h3><div class="row"><button>Choose photos</button></div></div>
+<p class="t">Forms</p><label>Your name<input placeholder="Gerry"></label><label>Spot<select><option>Arklow</option><option>Buckroney</option></select></label><label class="check"><input type="checkbox" checked>Tell me when it's windy</label>
+<p class="t">Progress and messages</p><p><progress value=".6"></progress></p><p class="good">Done: 24 photos converted</p><p class="bad">2 photos couldn't be read</p>
+<p class="t">Table</p><table><tr><th>Spot</th><th>Wind</th></tr><tr><td>Arklow</td><td>22 knots</td></tr><tr><td>Buckroney</td><td>25 knots</td></tr></table></template>
+<script>document.querySelectorAll('.both>div').forEach(d=>d.append(document.querySelector('template').content.cloneNode(true)))</script>
+</body></html>

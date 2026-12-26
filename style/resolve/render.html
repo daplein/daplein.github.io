@@ -1,0 +1,103 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cold Soup title renderer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500&family=Gabarito:wght@800&display=block">
+<link rel="stylesheet" href="../samples/style.css">
+<style>body{background:transparent}.f{width:1920px;height:1080px;border-radius:0;background:transparent}.big{animation:none;filter:drop-shadow(0 4px 22px #0c2f3fa0)}.t{transform-origin:var(--o) bottom}.mk{left:50%;top:50%;width:24cqw;margin:-12cqw}.play{margin:0;background:#0c2f3f}
+/* the picture takes the room the buttons leave, so everything fits on one screen */
+.play{height:100dvh;display:flex;flex-direction:column;overflow:hidden}.play .cs-nav{flex:none}.fit{flex:1;min-height:0;display:flex;flex-direction:column}.stage{flex:0 1 56.25vw;min-height:0;container-type:size}.play .f{width:min(100cqw,100cqh*16/9);height:auto;margin:auto}.ctl{flex:none;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px}
+@media(max-height:560px) and (min-width:560px){.fit{flex-direction:row;align-items:center}.stage{flex:1;height:100%}.ctl{width:270px;max-height:100%;overflow:auto;gap:6px}}
+.play .f .f{position:absolute;inset:0;width:100%;height:100%}.ctl small{flex-basis:100%;text-align:center;color:#a9c4cb;font:500 14px/1.3 Figtree,sans-serif}.ctl small a{color:inherit}.play input{font:800 16px Gabarito;padding:8px 10px;border:0;border-radius:10px;background:#fffaf0;color:#0c2f3f}.play [aria-pressed]{outline:3px solid #ffcf4a}.play [data-day]{background:#2f4b5a!important;color:#fffaf0!important}.play button{font:800 16px Gabarito;padding:10px 14px;border:0;border-radius:10px;background:#ffcf4a;color:#0c2f3f;cursor:pointer}</style></head><body>
+<script src="../../cold-soup/mixer/parts.js"></script><script src="../../cold-soup/mixer/cold-soup.js"></script><script src="../samples/data.js"></script><script src="../map/spots.js"></script><script type="module">
+// Draws one or more moments (t, in seconds) of an animation, stacked. make.sh turns them into a video.
+const q=new URLSearchParams(location.search);
+// Only a date? Then take the hourly forecast that Wing Alert saved that day (all its spots, from November 2026 on).
+// spot and time (such as time=10-14) are the session; without them it's Wing Alert's best window. make.sh downloads the file once and passes it as snap.
+const HOURS=[]; let session=[];
+if(q.get('date')&&!q.has('wind')) try{ const date=q.get('date'), repo='daplein/wing-alert', dir=`data/${date.slice(0,4)}/${date.slice(5,7)}`; let S;
+  if(q.has('snap')&&location.protocol==='file:') S=await new Promise((ok,no)=>{const e=document.createElement('script'); e.src=q.get('snap'); e.onload=()=>ok(window.SNAP); e.onerror=no; document.head.append(e);});
+  else { const key='snap'+date; S=JSON.parse(sessionStorage.getItem(key)); if(!S){ const get=async u=>{const r=await fetch(u); if(!r.ok) throw r.status; return r.json();};
+    const file=(await get(`https://api.github.com/repos/${repo}/contents/${dir}`)).map(f=>f.name).filter(n=>n.startsWith(date+'T')).sort().pop(); if(!file) throw 'no file';
+    S=await get(`https://raw.githubusercontent.com/${repo}/main/${dir}/${file}`); sessionStorage.setItem(key,JSON.stringify(S)); } }
+  const today=S.windows.filter(w=>w.date===date), win=q.has('spot')?today.find(w=>w.spot===q.get('spot')):today[0], spot=S.spots.find(x=>x.id===(q.get('spot')||win?.spot));
+  if(spot){ session=q.has('time')?q.get('time').split('-').map(Number):win?[+win.start.slice(11,13),+win.end.slice(11,13)]:[10,14];
+    const all=spot.hours.filter(h=>h.time.startsWith(date)).map(h=>({...h,at:+h.time.slice(11,13)})), used=all.filter(h=>h.at>=session[0]&&h.at<=session[1]); if(!used.length) throw 'no hours';
+    let from=Math.max(0,session[0]-1), to=Math.min(23,session[1]+1); if(to-from>7){ from=session[0]; to=Math.min(session[1],from+7); } HOURS.push(...all.filter(h=>h.at>=from&&h.at<=to));
+    const mean=k=>{const v=used.map(h=>h[k]).filter(v=>v!=null); return v.length?v.reduce((a,b)=>a+b)/v.length:null;}, put=(k,v)=>{if(v!=null&&!q.has(k)) q.set(k,v);}, rad=Math.PI/180;
+    const deg=(Math.atan2(used.reduce((a,h)=>a+h.wind*Math.sin(h.direction*rad),0),used.reduce((a,h)=>a+h.wind*Math.cos(h.direction*rad),0))/rad+360)%360;
+    put('spot',spot.id); put('wind',Math.round(mean('wind'))); put('gust',Math.round(Math.max(...used.map(h=>h.gust)))); put('waves',mean('wave_height')?.toFixed(2)); put('temp',mean('temperature')===null?null:Math.round(mean('temperature')));
+    put('from',['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(deg/22.5)%16]); } }catch(e){ console.warn('No Wing Alert forecast for that day:',e); }
+const kind=q.get('kind')||'title', times=(q.get('t')||'9').split(',').map(Number);
+const AC={yellow:'#ffcf4a',orange:'#ff7a4d',blue:'#7cc4cf',sand:'#f3dfb0'}[q.get('colour')||'yellow'];
+const root=document.documentElement.style; root.setProperty('--ac',AC); root.setProperty('--head','Gabarito'); root.setProperty('--body','Figtree'); root.setProperty('--fit',1.08);
+const cl=x=>Math.min(1,Math.max(0,x)), at=(t,a,b)=>cl((t-a)/(b-a)), out=x=>1-(1-x)**3, io=x=>x<.5?4*x**3:1-(2-2*x)**3/2, back_=x=>1+2.2*(x-1)**3+1.2*(x-1)**2;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const lines=(q.get('text')||'Cold Soup').split('|').map(esc), sub=q.get('sub')?esc(q.get('sub')):'', pos=q.get('pos')||'left';
+// The day's real conditions: wind and gust in knots, waves in metres, temp in °C, from (N, SW...), date (YYYY-MM-DD). They pick the wave, the wing, the clothes and the season, with the website's own rules.
+const num=k=>q.has(k)&&q.get(k)!==''&&Number.isFinite(+q.get(k))?+q.get(k):null, day={wind:num('wind'),gust:num('gust'),waves:q.has('waves')?Math.round(num('waves')*10)/10:null,temp:num('temp')}, R=ColdSoup.RULES;
+const picture={rider:q.get('rider')||'foiler', season:q.get('season')||(q.get('date')?ColdSoup.seasonOf(q.get('date')):'summer'), temp:day.temp??(q.get('date')?undefined:20),
+  wing:day.wind===null?.6:cl((R.smallestWingAt-day.wind)/(R.smallestWingAt-R.minWind)), swell:day.waves===null?.75:cl(day.waves/R.bigWaves)};
+const FROM={N:'north',NE:'north-east',E:'east',SE:'south-east',S:'south',SW:'south-west',W:'west',NW:'north-west'}[(q.get('from')||'').toUpperCase().replace(/^.(?=..$)/,'')];
+// The conditions screen: the logo's circle turns into a map of the spot, and the wind blows in as an arrow. No spot, no map: the logo stays.
+const SPOT=SPOT_MAPS[q.get('spot')], DEG={N:0,NNE:22.5,NE:45,ENE:67.5,E:90,ESE:112.5,SE:135,SSE:157.5,S:180,SSW:202.5,SW:225,WSW:247.5,W:270,WNW:292.5,NW:315,NNW:337.5}[(q.get('from')||'').toUpperCase()];
+const tone=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('');
+const ZOOM=1.8, MAP_ART=SPOT&&'<rect x="-800" y="-800" width="1600" height="1600" fill="#155a6b"/>'+[[620,'#186a7b'],[340,'#1c7c8c'],[150,'#4099a7'],[56,'#7cc4cf']].map(([w,c])=>`<path d="${SPOT.land}" fill="none" stroke="${c}" stroke-width="${w/ZOOM}" stroke-linejoin="round"/>`).join('')+`<path d="${SPOT.land}" fill="#2d7a62" stroke="#f3dfb0" stroke-width="${9/ZOOM}" stroke-linejoin="round"/>`+
+  SPOT.relief.map((d,i)=>`<path d="${d}" transform="translate(5 6)" fill="#0c2f3f" fill-opacity=".2" fill-rule="evenodd"/><path d="${d}" fill="${tone('#2d7a62','#86ad74',(i+1)/4)}" fill-rule="evenodd"/>`).join('')+
+  `<path d="${SPOT.town}" fill="#d9c9a3" fill-opacity=".92" fill-rule="evenodd"/><path d="${SPOT.water}" fill="#7cc4cf" fill-rule="evenodd"/><path d="${SPOT.stream}" fill="none" stroke="#7cc4cf" stroke-width="${6/ZOOM}" stroke-linejoin="round" stroke-linecap="round"/><path d="${SPOT.river}" fill="none" stroke="#7cc4cf" stroke-width="${13/ZOOM}" stroke-linejoin="round" stroke-linecap="round"/><path d="${SPOT.roads}" fill="none" stroke="#fffaf0" stroke-width="${7/ZOOM}" stroke-linejoin="round" stroke-linecap="round"/>`;
+function spotMap(t,box){ const T=SWAP+.2, open=out(at(t,T,T+.6)), pin=back_(at(t,T+.5,T+.9)), blow=out(at(t,T+.8,T+1.5)); if(!open) return '';
+  return `<svg viewBox="${box}" style="position:absolute;left:4cqw;top:7cqw;width:41cqw;height:41cqw;overflow:visible"><defs><clipPath id="hole"><circle cx="450" cy="440" r="${406*open}"/></clipPath></defs><g clip-path="url(#hole)"><g transform="translate(450 440)"><g transform="scale(${ZOOM})">${MAP_ART}</g>`+
+    (DEG===undefined?'':`<path transform="rotate(${DEG+90}) translate(${-190-260*(1-blow)} 0)" opacity="${at(blow,0,.3)}" d="M-150 -44L42 -23L34 -66L142 0L34 66L42 23L-150 44Z" fill="#ff7a4d" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round"/>`)+
+    `<circle r="${26*Math.max(0,pin)}" fill="#ffcf4a" stroke="#0c2f3f" stroke-width="${10*Math.max(0,pin)}"/></g></g></svg>`; }
+const windNote=[FROM,day.gust>day.wind&&`gusts to ${day.gust}`].filter(Boolean).join(', ');
+const facts=[day.wind!==null&&['b k',`${day.wind} knots`],day.wind!==null&&windNote&&['s',windNote[0].toUpperCase()+windNote.slice(1)],day.waves!==null&&['b',day.waves<.1?'Flat water':`${day.waves} m waves`],day.temp!==null&&['b',`${day.temp}°C`]].filter(Boolean);
+if(HOURS.length) facts.splice(2,9,['s',[day.waves!==null&&(day.waves<.1?'Flat water':`${day.waves} m waves`),day.temp!==null&&`${day.temp}°C`].filter(Boolean).join(', ')]);
+// The forecast around the session, hour by hour: wind in the bar, gusts above it, the direction as an arrow. The session is in the highlight colour.
+function forecast(t){ const T=SWAP+1, w=470/Math.max(HOURS.length,5), k=Math.min(2.5,80/Math.max(...HOURS.map(h=>h.gust))), base=150; if(t<SWAP+.3) return '';
+  return `<svg viewBox="0 0 470 184" style="width:47cqw;display:block;margin-top:1.6cqw;overflow:visible;font-family:Gabarito;font-weight:800" text-anchor="middle">`+HOURS.map((h,i)=>{ const p=out(at(t,T+.09*i,T+.5+.09*i)), on=h.at>=session[0]&&h.at<=session[1], x=w*(i+.5), b=Math.min(54,w-8), wh=Math.max(32,h.wind*k)*p, gh=Math.max(h.gust*k,wh+4)*p, edge='stroke="#0c2f3f" stroke-width="5" stroke-linejoin="round" paint-order="stroke"';
+    return `<g opacity="${at(p,0,.4)}"><rect x="${x-b/2}" y="${base-gh}" width="${b}" height="${gh}" rx="7" fill="${on?'#ffe7a3':'#c9d6d6'}" ${edge}/><rect x="${x-b/2}" y="${base-wh}" width="${b}" height="${wh}" rx="7" fill="${on?AC:'#93a9ad'}"/>`+
+      `<text x="${x}" y="${base-9}" font-size="27" fill="#0c2f3f" opacity="${at(p,.6,1)}">${Math.round(h.wind)}</text><text x="${x}" y="${base-gh-8}" font-size="21" fill="#fffaf0" ${edge}>${Math.round(h.gust)}</text>`+
+      `<path transform="translate(${x} ${base-gh-49}) rotate(${h.direction+90}) scale(.13)" d="M-150 -44L42 -23L34 -66L142 0L34 66L42 23L-150 44Z" fill="#ff7a4d" stroke="#fffaf0" stroke-width="22" stroke-linejoin="round"/>`+
+      `<text x="${x}" y="${base+29}" font-size="${HOURS.length>7?20:23}" fill="#fffaf0" ${edge}>${h.at}:00</text></g>`; }).join('')+'</svg>'; }
+function text(t){ const cap=kind==='caption', P={left:'left:5cqw;bottom:7cqw',right:'right:5cqw;bottom:7cqw;align-items:flex-end',centre:'bottom:6cqw'}[pos];
+  let i=0; const mv=()=>{const p=out(at(t,.05+.18*i,.6+.18*i));i++;return `transform:translateY(${60*(1-p)}%);opacity:${p}`};
+  return `<div class="t ${pos==='centre'?'c':''}" style="${P};--o:${pos==='centre'?'center':pos};--z:7.6">${lines.map((x,n)=>`<div class="b ${n===lines.length-1?'k':''}" style="${mv()}">${x}</div>`).join('')}${sub?`<div class="s" style="${mv()}">${sub}</div>`:''}</div>`; }
+function logo(t,n){ const s=back_(at(t,.4,1)), w=out(at(t,.8,1.6)), r=out(at(t,1.2,2.1));
+  return `<svg class="big" viewBox="0 0 805 806" fill="#fff"><defs><clipPath id="c${n}"><rect width="805" height="477"/></clipPath><mask id="m${n}"><circle cx="401" cy="403" r="347" fill="none" stroke="#fff" stroke-width="40" pathLength="1" stroke-dasharray="${io(at(t,0,.8))} 2" transform="rotate(-90 401 403)"/></mask></defs>${t>0?`<g mask="url(#m${n})">${LOGO_PARTS.ring}</g>`:''}<g transform="translate(401 710) scale(${at(t,.4,1)?s:0}) translate(-401 -710)">${LOGO_PARTS.bowl}</g><g clip-path="url(#c${n})"><g transform="translate(0 ${350*(1-w)})">${LOGO_PARTS.wave}</g><g opacity="${at(t,1.2,1.35)}" transform="translate(${-90*(1-r)} ${230*(1-r)}) rotate(${-14*(1-r)} 249 357)">${LOGO_PARTS.surfer}</g></g></svg>`; }
+// The colour logo: the bowl pops in, the sea rises, the wing foiler flies in from the right, then the name appears.
+function wing(t,o={left:29,top:1.5,size:42,name:1,ring:0}){ const D=o.ring?.35:0; const d=document.createElement('div'); d.innerHTML=ColdSoup.svg({...picture,background:'none',decor:false,size:760});
+  const s=d.firstChild, g=s.lastElementChild, k=[...g.children], NS=s.namespaceURI, id=g.getAttribute('clip-path'); g.removeAttribute('clip-path'); s.setAttribute('style','position:absolute;'+`left:${o.left}cqw;top:${o.top}cqw;width:${o.size}cqw;height:${o.size}cqw;`+'overflow:visible;filter:drop-shadow(0 5px 20px #0c2f3f90)');
+  const [back,rider,front,b1,b2]=k, grp=(els,tr,clip)=>{const o=document.createElementNS(NS,'g'),i=document.createElementNS(NS,'g'); i.setAttribute('transform',tr); els.forEach(e=>i.append(e)); o.append(i); if(clip)o.setAttribute('clip-path',clip); return o;};
+  const cp=document.createElementNS(NS,'clipPath'); cp.id='rim'+id.replace(/\W|url/g,''); cp.innerHTML='<path d="M-3000 -3000H4000V546H-3000Z"/>'; // The same dark blue outline as the titles: grow the shape, round it off, colour it. Not on the rider: it made the rider look fat and hard to read.
+  const line=(name,r)=>{const f=document.createElementNS(NS,'filter'); f.id=name+cp.id; for(const [a,v] of Object.entries({filterUnits:'userSpaceOnUse',x:-300,y:-400,width:3600,height:1500,'color-interpolation-filters':'sRGB'})) f.setAttribute(a,v);
+    f.innerHTML=`<feMorphology in="SourceAlpha" operator="dilate" radius="${r}"/><feGaussianBlur stdDeviation="${r*.375}"/><feComponentTransfer result="e"><feFuncA type="linear" slope="6" intercept="-2.2"/></feComponentTransfer><feFlood flood-color="#0c2f3f"/><feComposite in2="e" operator="in"/>`; return f;};
+  const thick=line('thick',8);
+  s.querySelector('defs').append(cp,thick); const rim=`url(#${cp.id})`;
+  const w=out(at(t,.45+D,1.2+D)), r=out(at(t,.9+D,2.2+D)), bob=Math.sin(at(t,.9+D,2.4+D)*Math.PI*2)*14*(1-r), p=t>0?back_(at(t,D,.55+D)):0, sea=`translate(0 ${330*(1-w)})`;
+  if(o.ring) for(const [stroke,wide] of [['#0c2f3f',40],['#fffaf0',22]]){const c=document.createElementNS(NS,'circle'); for(const [a,v] of Object.entries({cx:450,cy:440,r:424,fill:'none',stroke,'stroke-width':wide,pathLength:1,'stroke-dasharray':1.02*io(at(t,0,.8))+' 2',transform:'rotate(-90 450 440)',opacity:t>0?1:0})) c.setAttribute(a,v); g.append(c);}
+  const ride=grp([rider],`translate(${(o.from||1150)*(1-r)} ${-120*(1-r)+bob})`), pop=`translate(450 793) scale(${p}) translate(-450 -793)`;
+  const parts=[grp([back],sea,rim), ride, grp([front],sea,rim), grp([b1,b2],pop)], under=document.createElementNS(NS,'g'); under.setAttribute('filter',`url(#${thick.id})`);
+  for(const x of [parts[0],parts[2],parts[3]]) under.append(x.cloneNode(true)); g.append(under,...parts); if(o.leave) for(const x of [under,...parts]) x.style.opacity=1-o.leave;
+  if(!o.name) return d.innerHTML; const n=out(at(t,1.9,2.5)); return d.innerHTML+`<div class="t c" style="bottom:3.2cqw;--z:7.6"><div class="b" style="transform:translateY(${60*(1-n)}%);opacity:${n}">Cold Soup</div></div>`; }
+const marks={arrow:'<svg class="mk" viewBox="0 2 116 60"><path d="M4.25 8.25C35 6.5 63.5 15.5 78.1 31.1L83.25 18.6 111.5 53.5 69.85 52.9 74.2 40.75C56.5 33 38.5 39.5 24.25 56.25Z" fill="#ff7a4d" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/></svg>',circle:'<svg class="mk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#fffaf0" stroke-width="10"/><circle cx="50" cy="50" r="45" fill="none" stroke="#ff7a4d" stroke-width="6"/></svg>'};
+
+// Everything together, once: ring, bowl, wave, wing foiler, then the title line by line.
+// With the day's conditions, the title makes way for them.
+const SWAP=4.8, intro=t=>{ const facing=facts.length&&t>SWAP+.3, gone=facts.length?at(t,SWAP,SWAP+.3):0, t0=facing?SWAP+.3:2.2; let i=0;
+  const mv=()=>{const p=out(at(t,t0+.2*i,t0+.6+.2*i));i++;return `transform:translateY(${60*(1-p)-(facing?0:40*gone)}%);opacity:${p*(facing?1:1-gone)}`};
+  const row=([c,x],y=3.4)=>`<div class="${c}" style="${c==='s'?`--y:${y};`:''}${mv()}">${x}</div>`, small=x=>`<div class="s" style="--y:4;font:800 4cqw/1.2 Gabarito;${mv()}">${x}</div>`;
+  return wing(t,{left:4,top:7,size:41,name:0,ring:1,from:2050,leave:SPOT?gone:0})+(SPOT&&facts.length?spotMap(t,ColdSoup.svg({size:760}).match(/viewBox="([^"]+)/)[1]):'')+`<div class="t left" style="left:49cqw;top:50%;translate:0 -50%;--o:left;--z:${facing?7.4:Math.min(8.4,88/Math.max(...lines.map(x=>x.length)))}">`+
+    (facing?small(SPOT?SPOT.name:'On the day')+facts.map(f=>row(f)).join('')+(HOURS.length?forecast(t):''):small('Cold Soup')+lines.map((x,n)=>row([n===lines.length-1?'b k':'b',x])).join('')+(sub?row(['s',sub]):''))+'</div>'; };
+const draw=(t,n)=>marks[kind]||(kind==='logo'?logo(t,n):kind==='wing'?wing(t):kind==='intro'?intro(t):text(t));
+const frame=(t,n)=>`<div class="f ${kind==='caption'?'label':'outline'}">${draw(t,n)}</div>`;
+const TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Dublin'});
+const DAYS=[['Light day: 2 December','date=2026-12-02&spot=seapoint'],['Strong day: 17 December','date=2026-12-17&spot=ennereilly']]; // real days
+if(q.has('play')) play(); else document.body.innerHTML=times.map(frame).join('');
+// ?play shows it in the browser over a photo: plays once and stops
+function play(){ document.body.className='play'; document.body.innerHTML=`<div class="fit"><div class="stage"><div class="f"><img class="bg" alt="" src="../samples/media/${q.get('photo')||'sea'}.jpg"><div id="a" class="f outline"></div></div></div><div class="ctl"><button id="again">Play again</button>${facts.length?`<button id="later">Forecast again</button>`:""}${Object.entries(SPOT_MAPS).map(([k,v])=>`<button data-day="spot=${k}" ${q.get('spot')===k?'aria-pressed="true"':''}>${v.name}</button>`).join('')}<input type="date" id="date" aria-label="Day" min="2026-11-01" max="${TODAY}" value="${HOURS.length?q.get('date'):TODAY}">${DAYS.map(([n,x])=>`<button data-day="${x}">${n}</button>`).join('')}<small>Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Forecast from Wing Alert.</small></div></div>`;
+  const nav=document.createElement('script'); nav.src='../nav.js'; document.body.append(nav);
+  let run; const a=document.getElementById('a'), go=(skip=0)=>{const s=performance.now()-skip*1000, me=run=Symbol(); const step=()=>{const t=(performance.now()-s)/1000; a.innerHTML=draw(Math.max(t,.001),0); if(run===me&&t<(facts.length?7.8:4.2)) requestAnimationFrame(step);}; step();};
+  // a spot or a day: always a real forecast
+  const show=x=>{const u=new URLSearchParams(location.search), p=new URLSearchParams(x), date=document.getElementById('date').value||TODAY, spot=p.get('spot')||q.get('spot'); for(const k of ['wind','gust','waves','temp','from','date','spot','time','sub']) u.delete(k);
+    u.set('date',date); u.set('spot',spot||'seapoint'); p.forEach((v,k)=>u.set(k,v)); u.set('text',`Wing foiling|at ${SPOT_MAPS[u.get('spot')].name}`); u.set('sub',new Date(u.get('date')).toLocaleDateString('en-IE',{day:'numeric',month:'long',year:'numeric'})); u.set('skip',1); location.search=u;};
+  document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>show(b.dataset.day)); document.getElementById('date').onchange=e=>e.target.value&&show('');
+  document.getElementById('again').onclick=()=>go(); if(facts.length) document.getElementById('later').onclick=()=>go(SWAP-.2); document.fonts.ready.then(()=>go(q.has('skip')&&facts.length?SWAP-.2:0)); }
+document.fonts.ready.then(()=>Promise.all(['800 40px Gabarito','500 40px Figtree'].map(f=>document.fonts.load(f)))).then(()=>document.querySelectorAll('.t').forEach(e=>{const w=Math.max(...[...e.children].map(c=>c.offsetWidth)); if(w>1720) e.style.transform=`scale(${1720/w})`;}));
+</script></body></html>

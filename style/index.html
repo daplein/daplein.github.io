@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Soup style</title><link rel="stylesheet" href="web/cold-soup.css">
+<style>/* only for laying out this page */
+:root{color-scheme:light}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px;margin:16px 0 40px}
+.cards a{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;color:inherit;text-decoration:none}.cards a:hover{border-color:#ff7a4d;box-shadow:0 0 0 2px #ff7a4d}
+.pic{position:relative;aspect-ratio:16/9;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;container-type:inline-size}
+.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pic iframe{position:absolute;left:0;top:0;width:1920px;height:1080px;border:0;pointer-events:none;transform-origin:0 0;transform:scale(calc(100cqw/1920px))}
+.txt{padding:14px 18px 18px}.txt p{margin:4px 0 0}
+.out{position:absolute;left:6cqw;bottom:6cqw;font:800 13cqw/1.05 Gabarito;color:#fff;-webkit-text-stroke:2.2cqw #0c2f3f;paint-order:stroke fill}.out i{font-style:normal;color:#ffcf4a}
+.box{background:#0c2f3f;color:#fffaf0;border-radius:10px;padding:10px 14px;font-weight:700}</style></head>
+<body><main class="wide"><p style="margin:0 0 18px"><a href="../">← Cold Soup home</a></p><h1 style="font-size:52px">Cold Soup style</h1><p class="lead">Everything in one place. Tap a card to open it.</p>
+<h2 style="margin-top:34px;font-size:30px">Videos</h2><div class="cards">
+<a href="samples/index.html#in-videos"><div class="pic"><img alt="" src="samples/media/arklow.jpg"><div class="out">Arklow to<br><i>Buckroney</i></div></div><div class="txt"><h3>Titles and captions</h3><p>Titles, jokes, arrow and circle, thumbnails.</p></div></a>
+<a data-page="Opening"><div class="pic" style="background:#7d8a8a"><iframe title="" tabindex="-1" loading="lazy" data-src="resolve/render.html?kind=intro&t=9&date=2026-12-17&spot=buckroney"></iframe></div><div class="txt"><h3>Opening and forecast</h3><p>The logo, the title, then the spot and its forecast.</p></div></a>
+<a href="samples/index.html#logo-set"><div class="pic" id="bowls" style="background:#f7da84"></div><div class="txt"><h3>Logos</h3><p>One bowl, a rider for each kind of video.</p></div></a>
+<a href="samples/index.html#map-web"><div class="pic" id="map" style="background:#155a6b"></div><div class="txt"><h3>Map</h3><p>The Arklow coast, with the route.</p></div></a>
+</div>
+<h2 style="font-size:30px">Web pages and apps</h2><div class="cards">
+<a href="web/index.html"><div class="pic" style="background:#fbf6ea;flex-direction:column;align-items:flex-start;padding:0 24px"><span style="font:800 34px/1 Gabarito">Stoirm Prep</span><span class="btn">Download</span></div><div class="txt"><h3>Page parts</h3><p>Titles, buttons, lists, boxes, forms and tables.</p></div></a>
+<a href="web/palette.html"><div class="pic" id="pal" style="gap:0;align-items:stretch"></div><div class="txt"><h3>Palette</h3><p>Eight colours, one job each.</p></div></a>
+<a href="icons/index.html"><div class="pic" id="ico" style="background:#fbf6ea;flex-wrap:wrap;align-content:center;gap:16px 24px;padding:0 24px"></div><div class="txt"><h3>Icons</h3><p>Twelve icons for pages, apps and videos.</p></div></a>
+<a href="web/layout-app.html"><div class="pic" style="background:#fbf6ea;gap:22px;align-items:flex-start;padding-top:22px"><img alt="" src="web/media/stoirm-orange-storm.jpg" style="position:static;width:34%;height:auto;border:4px solid #0c2f3f;border-radius:18px"><span style="align-self:center;font:800 30px/1 Gabarito">App<br>page</span></div><div class="txt"><h3>App page layout</h3><p>Ready to copy for a new app.</p></div></a>
+<a href="mermaid/index.html"><div class="pic" style="background:#fbf6ea"><span class="box">Plan</span><b style="color:#1c7c8c;font-size:26px">→</b><span class="box" style="background:#ff7a4d;color:#0c2f3f">Build</span><b style="color:#1c7c8c;font-size:26px">→</b><span class="box" style="background:#2d7a62">Save</span></div><div class="txt"><h3>Diagrams</h3><p>Mermaid diagrams in the same colours.</p></div></a>
+<a href="../cold-soup/mixer/index.html"><div class="pic" id="mix" style="background:#9ab7c9"></div><div class="txt"><h3>Logo mixer</h3><p>Pick the season, rider, wing and waves.</p></div></a>
+</div><footer>Maps © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors. Heights: Copernicus EU-DEM.</footer></main>
+<script src="../cold-soup/mixer/parts.js"></script><script src="../cold-soup/mixer/cold-soup.js"></script><script src="samples/data.js"></script><script src="samples/relief.js"></script><script type="module">
+const $=i=>document.getElementById(i), bowl=o=>`<div style="width:46%">${ColdSoup.svg({size:300,tight:true,background:'none',...o}).replace(/width="\d+" height="\d+"/,'style="width:100%;height:auto;display:block"')}</div>`;
+$('bowls').innerHTML=bowl({rider:'supsurfer',decor:false})+bowl({rider:'snowboarder',decor:false}); $('mix').innerHTML=bowl({rider:'foiler',season:'winter',wing:.4}).replace('46%','62%');
+$('pal').innerHTML=['#fffaf0','#0c2f3f','#ff7a4d','#ffcf4a','#1c7c8c','#7cc4cf','#2d7a62','#f3dfb0'].map(c=>`<i style="flex:1;background:${c}"></i>`).join('');
+$('ico').innerHTML=['wind','waves','temperature','direction','sun','video'].map(n=>`<svg class="icon" style="width:52px;height:52px;margin:0 6px"><use href="icons/icons.svg#${n}"/></svg>`).join('');
+$('map').innerHTML=`<svg viewBox="0 0 1600 900" style="position:absolute;inset:0;width:100%;height:100%"><rect width="1600" height="900" fill="#155a6b"/>${[[620,'#186a7b'],[340,'#1c7c8c'],[150,'#4099a7'],[56,'#7cc4cf']].map(([w,c])=>`<path d="${MAP.coast}L-60,-445L-60,1305Z" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`).join('')}<path d="${MAP.coast}L-60,-445L-60,1305Z" fill="#2d7a62" stroke="#f3dfb0" stroke-width="9"/>${RELIEF.map((l,i)=>`<path fill-rule="evenodd" fill="${['#43876a','#5a946e','#709f71','#86ad74'][i]}" d="${l.r.map(r=>'M'+r.map(c=>c.join()).join('L')+'Z').join('')}"/>`).join('')}<path d="${MAP.track}" fill="none" stroke="#fffaf0" stroke-width="20" stroke-linecap="round"/><path d="${MAP.track}" fill="none" stroke="#ff7a4d" stroke-width="12" stroke-linecap="round"/></svg>`;
+document.querySelector('[data-page=Opening]').href='resolve/render.html?play&kind=intro&text=Wing%20foiling%7Cat%20Buckroney&sub=17%20December%202026&date=2026-12-17&spot=buckroney';
+const f=document.querySelector('iframe'), fit=()=>f.style.transform=`scale(${f.parentNode.clientWidth/1920})`; f.src=f.dataset.src; fit(); addEventListener('resize',fit);
+</script></body></html>

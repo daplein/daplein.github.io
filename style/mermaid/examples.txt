@@ -1,0 +1,60 @@
+# Mermaid diagrams, Cold Soup style
+
+For every personal project. Work diagrams keep their own look.
+
+| Role | Colour | Use it for |
+|---|---|---|
+| (none) | Deep sea | Ordinary steps |
+| `hot` | Orange | The path or step that matters. Use it sparingly |
+| `store` | Green | Data: databases, files, folders. Shape `[( )]` |
+| `user` | Sea blue | People and outside systems. Shape `([ ])` |
+
+Yellow is for notes in sequence diagrams.
+
+- Use the roles with `:::hot` and so on, and paste the `classDef` lines from the example. No `style` lines on single boxes.
+- Start every diagram with the `init` line, as in the examples. It carries the colours, so the diagram looks right in the Claude app's file viewer, in md-preview and on GitHub.
+- In sequence diagrams write `participant`, not `actor`: a stick figure's name is cream on white outside md-preview.
+- The Figtree font and thicker lines (`theme.json`, `page.css`) only show in md-preview.
+
+## Flowchart
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#0c2f3f", "primaryTextColor": "#fffaf0", "primaryBorderColor": "#1c7c8c", "lineColor": "#1c7c8c", "textColor": "#0c2f3f", "clusterBkg": "#fbf1da", "clusterBorder": "#d9c48c", "edgeLabelBackground": "#fffaf0", "actorBkg": "#0c2f3f", "actorBorder": "#1c7c8c", "actorTextColor": "#fffaf0", "actorLineColor": "#7cc4cf", "signalColor": "#1c7c8c", "noteBkgColor": "#ffcf4a", "noteTextColor": "#0c2f3f", "noteBorderColor": "#c9961a"}}}%%
+flowchart LR
+    me([David]):::user --> tool[Pick the best moments]:::hot
+    clips[(Video clips)]:::store --> tool
+    tool --> check{Good enough?}
+    check -->|yes| video[Finished video]
+    check -->|no| tool
+    subgraph style [Cold Soup style]
+        guide[Style guide] --> titles[Titles and map]
+    end
+    titles --> video
+    classDef default stroke-width:3px,font-weight:bold
+    classDef hot fill:#ff7a4d,stroke:#b8431b,color:#0c2f3f,stroke-width:3px,font-weight:bold
+    classDef store fill:#2d7a62,stroke:#174a3a,color:#ffffff,stroke-width:3px,font-weight:bold
+    classDef user fill:#1c7c8c,stroke:#0c4f5c,color:#ffffff,stroke-width:3px,font-weight:bold
+```
+
+## Sequence diagram
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#0c2f3f", "primaryTextColor": "#fffaf0", "primaryBorderColor": "#1c7c8c", "lineColor": "#1c7c8c", "textColor": "#0c2f3f", "clusterBkg": "#fbf1da", "clusterBorder": "#d9c48c", "edgeLabelBackground": "#fffaf0", "actorBkg": "#0c2f3f", "actorBorder": "#1c7c8c", "actorTextColor": "#fffaf0", "actorLineColor": "#7cc4cf", "signalColor": "#1c7c8c", "noteBkgColor": "#ffcf4a", "noteTextColor": "#0c2f3f", "noteBorderColor": "#c9961a"}}}%%
+sequenceDiagram
+    participant D as David
+    participant C as Claude
+    participant G as GitHub
+    D->>C: Use my assets
+    C->>G: Read the style guide
+    G-->>C: Fonts, colours, map
+    Note over C: Yellow for thumbnails
+    C-->>D: Draft video
+```
+
+## The init line
+
+The first line inside every `mermaid` block:
+
+```text
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#0c2f3f", "primaryTextColor": "#fffaf0", "primaryBorderColor": "#1c7c8c", "lineColor": "#1c7c8c", "textColor": "#0c2f3f", "clusterBkg": "#fbf1da", "clusterBorder": "#d9c48c", "edgeLabelBackground": "#fffaf0", "actorBkg": "#0c2f3f", "actorBorder": "#1c7c8c", "actorTextColor": "#fffaf0", "actorLineColor": "#7cc4cf", "signalColor": "#1c7c8c", "noteBkgColor": "#ffcf4a", "noteTextColor": "#0c2f3f", "noteBorderColor": "#c9961a"}}}%%
+```

@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cold Soup diagrams</title><link rel="stylesheet" href="../web/cold-soup.css"><style>:root{color-scheme:light}.d{margin:18px 0 34px;overflow-x:auto}.d svg{max-width:100%;height:auto}</style></head>
+<body><script src="../nav.js"></script><main class="wide"><h1 style="font-size:46px">Diagrams</h1><p class="lead">Orange is the part that matters, green is where things are kept, light blue is people.</p><div id="all"></div><p class="small">Drawn from the examples in <a href="examples.txt">examples.txt</a>.</p></main>
+<script type="module">
+// draws every example in examples.txt, so this page can't fall behind
+const all=document.getElementById('all');
+try{ const [{default:mermaid},md]=await Promise.all([import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs'),fetch('examples.txt').then(r=>r.text())]); await document.fonts.load('600 16px Figtree'); mermaid.initialize({startOnLoad:false,...await fetch('theme.json').then(r=>r.json())});
+  let i=0; for(const m of md.matchAll(/```mermaid\n([\s\S]*?)```/g)){ const d=document.createElement('div'); d.className='card d'; all.append(d); d.innerHTML=(await mermaid.render('m'+i++,m[1])).svg; } }
+catch(e){ all.innerHTML='<p class="bad">The diagrams need an internet connection to draw.</p>'; console.error(e); }
+</script></body></html>

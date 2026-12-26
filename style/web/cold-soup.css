@@ -1,0 +1,63 @@
+/* Cold Soup for web pages. Link this one file and a plain page already looks right.
+   Built from the home page and Wing Alert, so all three agree. Light and dark follow the visitor's device.
+   A page may set --accent (its own colour for the main button) and nothing else. */
+@font-face{font-family:Figtree;font-weight:400 800;font-display:swap;src:url(fonts/figtree.woff2) format("woff2")}
+@font-face{font-family:Gabarito;font-weight:700 800;font-display:swap;src:url(fonts/gabarito.woff2) format("woff2")}
+:root{color-scheme:light dark;
+  /* the eight kit colours */
+  --deep:#0c2f3f;--sea:#1c7c8c;--shallows:#7cc4cf;--sand:#f3dfb0;--buoy:#ff7a4d;--gorse:#ffcf4a;--headland:#2d7a62;--foam:#fffaf0}
+:root,.light,.dark{
+  /* what they are used for */
+  --bg:light-dark(#fbf6ea,#0b2430);--card:light-dark(#fff,#12384a);--fg:light-dark(#0c2f3f,#fbf6ea);
+  --muted:light-dark(#48616c,#a9c4cb);--line:light-dark(#e6dcc4,#28495a);--link:light-dark(#14606d,#8fd3da);
+  --note:light-dark(#fdf0c8,#4a3a12);--good:light-dark(#1f6b45,#9fe0a8);--bad:light-dark(#b0201a,#ff9c86);
+  --accent:#ff7a4d;--on-accent:#0c2f3f}
+.light{color-scheme:light}.dark{color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body,.light,.dark{background:var(--bg);color:var(--fg);font:17px/1.5 Figtree,system-ui,sans-serif}
+body{margin:0}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;font-weight:800;line-height:1.04;letter-spacing:-.01em;margin:0;text-wrap:balance}
+/* same sizes as the home page */
+h1{font-size:clamp(46px,11.7vw,84px)}h2{font-size:clamp(30px,4vw,46px)}h3{font-size:24px}
+main:not(.wide) h1{font-size:clamp(46px,11.7vw,60px)}main:not(.wide) h2{font-size:30px}
+p,ul,ol{margin:10px 0 0}ul,ol{padding-left:22px}li{margin:6px 0}
+a{color:var(--link)}img{max-width:100%}
+:focus-visible{outline:3px solid var(--buoy);outline-offset:3px}
+main{max-width:640px;margin:0 auto;padding:32px 20px 56px}main.wide{max-width:1240px}
+.lead{font-size:20px;line-height:1.3;font-weight:600}.small{font-size:15px;color:var(--muted)}.centre{text-align:center}
+/* buttons: one main button per page, the rest .plain */
+button,.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:8px 24px;border:2px solid transparent;border-radius:99px;background:var(--accent);color:var(--on-accent);font:700 17px/1.2 Figtree,system-ui,sans-serif;text-decoration:none;cursor:pointer}
+button:hover,.btn:hover{filter:brightness(1.07)}button:disabled{opacity:.5;cursor:default;filter:none}
+.plain{background:none;border-color:currentColor;color:var(--fg)}.full{width:100%;min-height:64px;font-size:21px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+/* boxes */
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px 24px;margin-top:20px}
+.note{background:var(--note);border-radius:18px;padding:14px 18px;margin-top:20px}.note>:first-child{margin-top:0}
+.drop{border:3px dashed var(--line);border-radius:20px;background:var(--card);padding:32px 20px;text-align:center;margin-top:20px}.drop .row{justify-content:center;margin-top:16px}
+/* icons: <svg class="icon"><use href="../icons/icons.svg#wind"/></svg>. They follow the size and colour of the text; .one makes them a single colour */
+.icon{width:1.5em;height:1.5em;flex:none;vertical-align:-.4em;--i-water:light-dark(#1c7c8c,#7cc4cf)}.strip .icon{--i-water:#7cc4cf}.icon.one,.btn .icon,button .icon{--i-water:currentColor;--i-hot:currentColor;--i-sun:currentColor}
+.btn .icon,button .icon{width:1.35em;height:1.35em;margin:0 .5em 0 -.2em}
+/* dark blue strip, as on the home page: the one place for yellow. Put it straight in <body> for full width, or inside <main> as a rounded box */
+.strip{background:light-dark(#0c2f3f,#12384a);color:#fbf6ea;padding:32px 20px 36px}main .strip,.strip.box{border-radius:20px;margin-top:20px;padding:26px 24px 28px}
+.strip>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:28px 40px;max-width:1240px;margin:0 auto}
+.strip p{margin:0}.strip .label{color:#9fd6d6}.strip .big{font:800 clamp(28px,3vw,40px)/1.1 Gabarito,Figtree,sans-serif;letter-spacing:-.01em;margin:6px 0 10px;text-wrap:balance}
+.strip a{color:var(--gorse);font-weight:600;text-decoration:none}.strip a:hover{text-decoration:underline}.strip a.go{display:inline-block;margin-top:10px}.strip b{color:var(--gorse)}.strip :focus-visible{outline-color:var(--gorse)}
+/* a list of apps or pages */
+.list a{display:flex;align-items:center;gap:16px;padding:14px 0;color:inherit;text-decoration:none;border-top:1px solid var(--line)}.list a:first-child{border-top:0}
+.list a:hover b{text-decoration:underline}.list img{width:68px;height:68px;border-radius:17px;flex:none}.list b{display:block;font:800 24px/1.1 Gabarito,sans-serif}.list span{display:block}
+/* app page, see layout-app.html: words and download on the left, phone screens on the right, then boxes side by side */
+.app-top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px clamp(32px,6vw,90px);align-items:center;max-width:1060px;margin:0 auto}
+.app-name{display:flex;align-items:center;gap:18px;margin-bottom:18px}.app-name img{width:92px;height:92px;border-radius:23px;flex:none}.app-name h1{font-size:clamp(42px,5.4vw,68px)}
+.app-top .full{margin-top:22px}.shots{display:flex;justify-content:center;align-items:flex-start}.shots img{width:52%;height:auto;max-width:250px;border:6px solid light-dark(#0c2f3f,#28495a);border-radius:30px}.shots img+img{margin:44px 0 0 -9%}
+.boxes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start;max-width:1060px;margin:28px auto 0}.boxes .card,.boxes .note{margin-top:0}.boxes .note{margin-top:20px}
+.qr{display:flex;gap:18px;align-items:center}.qr img{width:120px;height:120px;border-radius:12px;background:#fff;flex:none}
+@media(max-width:620px){.app-top{grid-template-columns:1fr}.app-name img{width:76px;height:76px;border-radius:19px}}
+.strip.app>div{max-width:1060px;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:24px 28px}.strip.app .big{font-size:clamp(24px,2.6vw,34px)}
+/* forms */
+label{display:block;font-weight:600;margin-top:16px}
+input:not([type=checkbox],[type=radio],[type=file],[type=range]),select,textarea{display:block;width:100%;min-height:50px;margin-top:6px;padding:10px 14px;border:2px solid light-dark(#7f939b,#6f8d99);border-radius:12px;background:var(--card);color:var(--fg);font:inherit}
+::placeholder{color:var(--muted);opacity:1}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--sea)}label.check{display:flex;gap:10px;align-items:center}
+progress{width:100%;height:12px;accent-color:var(--sea)}.good{color:var(--good);font-weight:600}.bad{color:var(--bad);font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}
+footer{text-align:center;color:var(--muted);font-size:15px;margin-top:36px}

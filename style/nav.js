@@ -9,4 +9,7 @@
   document.body.prepend(nav);
   const mark = () => nav.querySelectorAll('a:not(.back)').forEach(a => { const u = new URL(a.href), here = u.pathname === location.pathname && (!u.hash || u.hash === location.hash); here ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'); });
   mark(); addEventListener('hashchange', mark);
+  // the visitor counter goes at the end, so the rest of the page has to be there first
+  const count = () => { const s = document.createElement('script'); s.src = base + 'counter.js'; document.head.append(s); };
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', count) : count();
 })();

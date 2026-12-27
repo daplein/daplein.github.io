@@ -1,0 +1,43 @@
+# Home page: checks the Cold Soup YouTube channel every hour and updates "Latest videos".
+name: Home page - latest videos
+
+on:
+  schedule:
+    - cron: '37 * * * *'    # every hour; GitHub can start it late
+  workflow_dispatch:        # "Run workflow" button, for a manual run
+  pull_request:             # try changes to the job, without publishing anything
+    paths: ['.github/latest-videos/**', '.github/workflows/latest-videos.yml']
+
+permissions:
+  contents: write           # commit the new list
+  pages: write              # ask for a Pages rebuild afterwards
+
+concurrency:
+  group: latest-videos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Compare the page with YouTube
+        run: node .github/latest-videos/update.mjs
+      - name: Commit and publish
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A index.html home
+          if git diff --cached --quiet; then echo "No new videos."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Home page: latest videos"
+          # In case something else was published meanwhile.
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" pull -q --rebase
+          git push -q
+          # Pushes made with this token may not start a Pages build on their own.
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" --silent || echo "Pages rebuild request failed; the next push will publish it."
